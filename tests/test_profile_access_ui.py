@@ -146,7 +146,7 @@ def test_ui_accesos_y_canje_codigo():
         page.wait_for_timeout(300)
         assert page.locator("#fm-modal-access-manager").is_visible()
         assert "contador_nuevo" in page.locator("#fm-access-members-list").inner_text()
-        page.click("text=Dar acceso a Contador")
+        page.click("text=Dar Acceso")
         page.wait_for_timeout(300)
         assert page.locator("#fm-generated-invite-code").inner_text().strip() == "ABCD-EFGH-JKMN"
         page.click("text=Revocar acceso")
