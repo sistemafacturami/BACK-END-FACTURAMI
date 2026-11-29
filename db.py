@@ -195,6 +195,30 @@ CREATE INDEX IF NOT EXISTS idx_uploads_cuenta ON uploads_log(cuenta_id, created_
 CREATE INDEX IF NOT EXISTS idx_audit_log_target ON audit_log(target_tipo, target_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at);
 
+-- Invitaciones de acceso a perfiles (transferencia de propietario / acceso de contador).
+-- El codigo se guarda SOLO como hash SHA-256; el texto plano se muestra una unica vez.
+CREATE TABLE IF NOT EXISTS profile_invites (
+    id          TEXT PRIMARY KEY,
+    company_id  TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL CHECK(kind IN ('owner_transfer','accountant_access')),
+    code_hash   TEXT NOT NULL UNIQUE,
+    created_by  TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','used','revoked')),
+    expires_at  TEXT NOT NULL,
+    used_by     TEXT DEFAULT '',
+    used_at     TEXT DEFAULT '',
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_profile_invites_company ON profile_invites(company_id, status);
+
+-- Intentos fallidos de canje (freno contra fuerza bruta)
+CREATE TABLE IF NOT EXISTS profile_invite_attempts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    username    TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_profile_invite_attempts_user ON profile_invite_attempts(username, created_at);
+
 -- Triggers de inmutabilidad append-only para audit_log
 CREATE TRIGGER IF NOT EXISTS trg_audit_log_no_update
 BEFORE UPDATE ON audit_log
@@ -355,30 +379,86 @@ def upsert_cliente(conn, client_dict, cuenta_id=None):
         'cuenta_id': c_owner
     })
 
+# Roles de company_users que dan acceso a la contabilidad de una empresa ajena.
+# 'vendedor' y 'cajero' solo operan el Sistema de Ventas, nunca la contabilidad.
+SHARED_ACCESS_ROLES = ('contador', 'admin_empresa')
+
+
+def get_shared_access(conn, username):
+    """
+    Empresas ajenas a las que `username` tiene acceso activo como miembro
+    (company_users con rol contador/admin_empresa). Devuelve {company_id: role}.
+    Tolerante a que company_users aun no exista.
+    """
+    u = str(username or '').strip().lower()
+    if not u:
+        return {}
+    try:
+        rows = conn.execute(
+            "SELECT company_id, role FROM company_users "
+            "WHERE LOWER(TRIM(username)) = ? AND activo = 1 AND role IN ('contador','admin_empresa')",
+            (u,)
+        ).fetchall()
+    except sqlite3.Error:
+        return {}
+    return {r['company_id']: r['role'] for r in rows}
+
+
+def has_active_accountant(conn, company_id):
+    """True si la empresa tiene al menos un contador externo activo (company_users.role='contador')."""
+    try:
+        row = conn.execute(
+            "SELECT 1 FROM company_users WHERE company_id = ? AND role = 'contador' AND activo = 1 LIMIT 1",
+            (str(company_id),)
+        ).fetchone()
+    except sqlite3.Error:
+        return False
+    return row is not None
+
+
+def _clientes_visibles(conn, cuenta_id, order_by):
+    """Clientes propios + empresas compartidas con la cuenta. Devuelve (filas, mapa_compartidas)."""
+    owner = str(cuenta_id).strip()
+    shared = get_shared_access(conn, owner)
+    sql = "SELECT * FROM clientes WHERE LOWER(TRIM(cuenta_id))=LOWER(TRIM(?))"
+    params = [owner]
+    if shared:
+        marks = ','.join('?' for _ in shared)
+        sql += f" OR id IN ({marks})"
+        params.extend(shared.keys())
+    rows = conn.execute(f"{sql} ORDER BY {order_by}", params).fetchall()
+    return rows, shared
+
+
 def get_clientes(conn, cuenta_id=None):
     """Devuelve todos los clientes en formato compatible con el frontend, filtrando por cuenta."""
     if not cuenta_id or not str(cuenta_id).strip():
         return []
-    rows = conn.execute(
-        "SELECT * FROM clientes WHERE LOWER(TRIM(cuenta_id))=LOWER(TRIM(?)) ORDER BY nombre",
-        (str(cuenta_id).strip(),)
-    ).fetchall()
+    rows, _shared = _clientes_visibles(conn, cuenta_id, 'nombre')
     return [dict(r) for r in rows]
 
 def get_clientes_legacy(conn, cuenta_id=None):
-    """Devuelve clientes en el formato original del frontend (f_clients) filtrados por cuenta."""
+    """
+    Devuelve clientes en el formato original del frontend (f_clients) filtrados por cuenta.
+    Incluye las empresas compartidas con la cuenta (marcadas con shared=True y access_role).
+    """
     if not cuenta_id or not str(cuenta_id).strip():
         return []
-    rows = conn.execute(
-        "SELECT * FROM clientes WHERE LOWER(TRIM(cuenta_id))=LOWER(TRIM(?)) ORDER BY rowid",
-        (str(cuenta_id).strip(),)
-    ).fetchall()
-    return [{
-        'type': r['tipo'], 'name': r['nombre'], 'id': r['id'],
-        'tel': r['telefono'], 'mail': r['email'], 'dir': r['direccion'],
-        'act': r['actividad'], 'rep': r['representante'],
-        'webhook': r['webhook_url'], 'cuenta_id': r['cuenta_id'] if 'cuenta_id' in r.keys() else cuenta_id
-    } for r in rows]
+    owner = str(cuenta_id).strip().lower()
+    rows, shared = _clientes_visibles(conn, cuenta_id, 'rowid')
+    out = []
+    for r in rows:
+        r_owner = (r['cuenta_id'] if 'cuenta_id' in r.keys() else cuenta_id) or ''
+        is_shared = r_owner.strip().lower() != owner and r['id'] in shared
+        out.append({
+            'type': r['tipo'], 'name': r['nombre'], 'id': r['id'],
+            'tel': r['telefono'], 'mail': r['email'], 'dir': r['direccion'],
+            'act': r['actividad'], 'rep': r['representante'],
+            'webhook': r['webhook_url'], 'cuenta_id': r_owner,
+            'shared': is_shared,
+            'access_role': shared.get(r['id'], '') if is_shared else 'propietario',
+        })
+    return out
 
 def get_all_clientes_admin(conn):
     """Función administrativa: obtiene todos los clientes del sistema. Inalcanzable desde endpoints regulares."""
@@ -1213,6 +1293,7 @@ def sync_push(conn, data, cuenta_id=None):
     
     owner = str(cuenta_id).strip().lower()
     conn.execute("BEGIN IMMEDIATE")
+    shared_access = get_shared_access(conn, owner)
 
     # 1. Validar y procesar f_clients
     clients = data.get('f_clients', [])
@@ -1226,6 +1307,10 @@ def sync_push(conn, data, cuenta_id=None):
                 raise ValueError(f"ID de cliente invalido en f_clients: {cid}")
             row = conn.execute("SELECT cuenta_id FROM clientes WHERE id=?", (cid,)).fetchone()
             if row and row['cuenta_id'] and row['cuenta_id'].strip().lower() != owner:
+                if cid in shared_access:
+                    # Empresa compartida: el miembro NO modifica el perfil del propietario
+                    valid_pushed_cids.add(cid)
+                    continue
                 raise PermissionError(cid)
             upsert_cliente(conn, {**c, 'id': cid}, cuenta_id=owner)
             valid_pushed_cids.add(cid)
@@ -1246,9 +1331,16 @@ def sync_push(conn, data, cuenta_id=None):
             raise ValueError(f"Clave de sincronizacion invalida: {key}")
 
         row = conn.execute("SELECT cuenta_id FROM clientes WHERE id=?", (cid,)).fetchone()
-        if row is None or (row['cuenta_id'] or '').strip().lower() != owner:
+        if row is None:
             # Si el cliente no existe en DB ni vino en f_clients de esta cuenta, rechazar inmediatamente
             raise PermissionError(cid)
+        is_owner = (row['cuenta_id'] or '').strip().lower() == owner
+        if not is_owner and cid not in shared_access:
+            raise PermissionError(cid)
+        if is_owner and has_active_accountant(conn, cid):
+            # La contabilidad de la empresa la lleva su contador externo: se ignora la copia local del
+            # propietario para que un dispositivo desactualizado nunca pise el trabajo del contador.
+            continue
 
         for mod_name in ('ingresos', 'compras', 'gastos', 'costos', 'obras'):
             mod_data = value.get(mod_name)

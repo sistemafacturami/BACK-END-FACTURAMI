@@ -112,17 +112,23 @@ def valid_client_id(cliente_id):
 
 
 def can_access_cliente(cliente_id):
-    """True si el cliente pertenece a la cuenta del token (insensible a mayusculas)."""
+    """
+    True si el cliente pertenece a la cuenta del token (insensible a mayusculas) o si la cuenta
+    tiene acceso compartido activo como contador/administrador de esa empresa (company_users).
+    """
     if not valid_client_id(cliente_id):
         return False
     if is_admin() and ADMIN_CONTENT_ACCESS:
         return True
+    user = str(get_jwt_identity() or '').strip().lower()
     with database.get_db() as conn:
         row = conn.execute(
             "SELECT 1 FROM clientes WHERE id = ? AND LOWER(TRIM(cuenta_id)) = LOWER(TRIM(?))",
-            (str(cliente_id), str(get_jwt_identity()))
+            (str(cliente_id), user)
         ).fetchone()
-    return row is not None
+        if row is not None:
+            return True
+        return str(cliente_id) in database.get_shared_access(conn, user)
 
 
 def deny_unless_cliente(cliente_id):

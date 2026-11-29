@@ -5421,6 +5421,10 @@
           style="display:none; width:auto; padding:11px 20px; font-size:12px;">
           ← Volver al Panel Master
         </button>
+        <button id="btn-redeem-invite-open" class="btn-login-secondary" onclick="fmOpenRedeemInviteModal()"
+          style="max-width:220px; padding:10px 16px; font-size:12px; border-color:rgba(56,189,248,0.4); color:#bae6fd; background:rgba(37,99,235,0.16);">
+          🔑 Agregar con Código
+        </button>
         <button class="btn-login-secondary" onclick="showBackupRestoreModal()" style="max-width:200px; padding:10px 16px; font-size:12px;">
           📦 Respaldos Locales
         </button>
@@ -5448,6 +5452,87 @@
     </div>
   </div>
 
+  <!-- Modal: Canjear Código de Acceso / Transferencia -->
+  <div id="fm-modal-redeem-invite" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:460px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; font-size:18px; color:#fff; font-weight:700;">🔑 Agregar Perfil con Código</h3>
+        <button onclick="fmCloseRedeemInviteModal()" style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+      <p style="font-size:12.5px; color:#94a3b8; margin:0 0 16px 0; line-height:1.5;">
+        Ingresa el código de invitación de 12 caracteres que te compartió el propietario del perfil o su contador anterior para vincular la empresa a tu cuenta.
+      </p>
+      <form onsubmit="fmSubmitRedeemInvite(event)">
+        <label class="auth-lbl" style="margin-bottom:6px;">Código de Invitación</label>
+        <input type="text" id="fm-redeem-code-input" class="auth-inp" placeholder="XXXX-XXXX-XXXX" maxlength="16"
+          autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:700; text-align:center; font-size:16px;"
+          oninput="fmFormatInviteCodeInput(this)">
+        <div id="fm-redeem-status" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+          <button type="button" class="btn-login-secondary" onclick="fmCloseRedeemInviteModal()" style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
+          <button type="submit" id="btn-submit-redeem-invite" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Canjear Código</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Gestionar Accesos y Transferencia de Perfil (Solo Propietario) -->
+  <div id="fm-modal-access-manager" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); backdrop-filter:blur(8px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:18px; max-width:580px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7); box-sizing:border-box; overflow:hidden;">
+      <div style="padding:18px 22px; background:linear-gradient(135deg, #0f172a, #1e293b); border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 style="margin:0; font-size:17px; color:#fff; font-weight:700;">🤝 Accesos y Transferencia de Perfil</h3>
+          <p id="fm-access-company-subtitle" style="margin:3px 0 0; font-size:12px; color:#94a3b8;">Administra quién puede ver y llevar esta contabilidad</p>
+        </div>
+        <button onclick="fmCloseAccessManagerModal()" style="background:none; border:none; color:#94a3b8; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+
+      <div style="padding:20px 22px; overflow-y:auto; display:flex; flex-direction:column; gap:18px;">
+        <!-- Generador de invitaciones -->
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:14px;">
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:10px;">Generar Código de Invitación (válido 48 horas, un solo uso)</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button type="button" onclick="fmCreateAccessInvite('accountant_access')"
+              style="text-align:left; padding:12px; border-radius:10px; border:1px solid rgba(59,130,246,0.4); background:rgba(37,99,235,0.14); color:#fff; cursor:pointer;">
+              <div style="font-weight:700; font-size:13px; color:#60a5fa;">👨‍💼 Dar acceso a Contador</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Conservas la propiedad y puedes revocarle el acceso cuando quieras.</div>
+            </button>
+            <button type="button" onclick="fmCreateAccessInvite('owner_transfer')"
+              style="text-align:left; padding:12px; border-radius:10px; border:1px solid rgba(245,158,11,0.4); background:rgba(245,158,11,0.12); color:#fff; cursor:pointer;">
+              <div style="font-weight:700; font-size:13px; color:#fbbf24;">🔄 Transferir Propiedad</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Entrega el perfil definitivamente al dueño; al canjearse perderás el acceso.</div>
+            </button>
+          </div>
+
+          <div id="fm-generated-invite-box" style="display:none; margin-top:12px; padding:12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4);">
+            <div id="fm-generated-invite-label" style="font-size:11.5px; color:#a7f3d0; margin-bottom:6px; font-weight:600;"></div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <code id="fm-generated-invite-code" style="flex:1; font-size:18px; font-weight:800; letter-spacing:2px; color:#fff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:8px; text-align:center;"></code>
+              <button type="button" onclick="fmCopyInviteCode()" style="padding:9px 14px; border-radius:8px; border:none; background:#10b981; color:#06281e; font-weight:700; font-size:12px; cursor:pointer;">📋 Copiar</button>
+            </div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">Se muestra una sola vez por seguridad. Compártelo únicamente con la persona indicada.</div>
+          </div>
+        </div>
+
+        <!-- Personas con acceso activo -->
+        <div>
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Personas con acceso a este perfil</div>
+          <div id="fm-access-members-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- Invitaciones pendientes -->
+        <div>
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Invitaciones pendientes</div>
+          <div id="fm-access-pending-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div style="padding:14px 22px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:flex-end;">
+        <button class="btn-login-secondary" onclick="fmCloseAccessManagerModal()" style="width:auto; padding:8px 18px; font-size:12px;">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ PROFILE MENU VIEW ════════════════════════════════════════ -->
   <div id="profile-menu-view" class="auth-view" style="display:none; opacity:0">
     <div class="profile-menu-card">
@@ -5455,6 +5540,7 @@
         <div id="menu-client-avatar" class="profile-avatar av-pf">CL</div>
         <h2 id="menu-client-name" class="profile-name">Nombre del Cliente</h2>
         <div id="menu-client-type" class="profile-type">Persona Física</div>
+        <div id="menu-shared-banner" style="display:none; margin-top:10px; padding:8px 12px; border-radius:10px; background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.4); color:#bfdbfe; font-size:12px; line-height:1.4;"></div>
       </div>
       <div class="profile-action-grid">
         <button class="profile-action-btn primary" onclick="openModule('dash')">
@@ -5471,7 +5557,7 @@
             <small>Facturación y gestión comercial</small>
           </div>
         </button>
-        <button class="profile-action-btn" onclick="editClientInfo()">
+        <button class="profile-action-btn" id="btn-mine-menu-edit" onclick="editClientInfo()">
           <div class="action-icon">✏️</div>
           <div class="action-text">
             <strong>Editar Información</strong>
@@ -5485,7 +5571,14 @@
             <small>Volver a la lista</small>
           </div>
         </button>
-        <button class="profile-action-btn danger" onclick="deleteClient()" style="grid-column: 1 / -1;">
+        <button class="profile-action-btn" id="btn-mine-menu-access" onclick="fmOpenAccessManagerModal()" style="grid-column: 1 / -1; border: 1px solid rgba(56,189,248,0.4); background: rgba(37,99,235,0.1);">
+          <div class="action-icon">🤝</div>
+          <div class="action-text">
+            <strong style="color:#60a5fa;">Accesos y Permisos</strong>
+            <small>Dar acceso a un contador, revocar o transferir perfil</small>
+          </div>
+        </button>
+        <button class="profile-action-btn danger" id="btn-mine-menu-delete" onclick="deleteClient()" style="grid-column: 1 / -1;">
           <div class="action-icon">🗑️</div>
           <div class="action-text">
             <strong>Borrar Perfil</strong>
@@ -19368,6 +19461,11 @@
             <span class="type-pill ${isPF ? 'pill-pf' : 'pill-pj'}">
               ${isPF ? '👤 Persona Física' : '🏢 Persona Jurídica'}
             </span>
+            ${c.shared ? `
+              <span class="type-pill" style="background:rgba(59,130,246,0.2); color:#93c5fd; border:1px solid rgba(59,130,246,0.4); font-weight:700; margin-left:6px;" title="Perfil compartido contigo por su propietario">
+                🤝 Compartido
+              </span>
+            ` : ''}
             ${c._sync_blocked ? `
               <span class="type-pill" style="background:#fee2e2; color:#991b1b; font-weight:700; margin-left:6px;" title="Rechazado por el servidor: pertenece a otra cuenta. Sus datos locales están protegidos.">
                 ⚠️ No sincronizado
@@ -19506,6 +19604,9 @@
 
     function editClientInfo() {
       if (!activeClient) return;
+      if (activeClient.shared) {
+        return showToast('Solo el propietario del perfil puede editar su información');
+      }
       const clients = JSON.parse(localStorage.getItem('f_clients') || '[]');
       editIdx = clients.findIndex(c => c.id === activeClient.id);
       currentType = activeClient.type;
@@ -19540,6 +19641,9 @@
 
     function deleteClient() {
       if (!activeClient) return;
+      if (activeClient.shared) {
+        return showToast('Solo el propietario del perfil puede borrarlo');
+      }
       if (!confirm(`¿BORRAR TOTALMENTE? Esta acción eliminará el perfil de ${activeClient.name} y TODA su información registrada de forma permanente.`)) return;
 
       const clients = JSON.parse(localStorage.getItem('f_clients') || '[]');
@@ -19593,6 +19697,7 @@
         mAv.textContent = (activeClient.name || 'CL').trim().substring(0, 2).toUpperCase();
         mAv.className = 'profile-avatar ' + (activeClient.type === 'PF' ? 'av-pf' : 'av-pj');
       }
+      fmSyncProfileMenuAccessUI(activeClient);
 
       clv.style.opacity = '0';
       setTimeout(() => {
@@ -19605,7 +19710,235 @@
       }, 500);
     }
 
+    function fmSyncProfileMenuAccessUI(client) {
+      const isShared = !!(client && client.shared);
+      const banner = document.getElementById('menu-shared-banner');
+      if (banner) {
+        if (isShared) {
+          const rolTxt = client.access_role === 'admin_empresa' ? 'Administrador' : 'Contador autorizado';
+          banner.innerHTML = `🤝 <strong>Acceso compartido (${vEsc(rolTxt)}):</strong> Estás gestionando la contabilidad de este perfil. Solo su propietario administra accesos y datos de identidad.`;
+          banner.style.display = 'block';
+        } else {
+          banner.style.display = 'none';
+          banner.textContent = '';
+        }
+      }
+      ['btn-mine-menu-edit', 'btn-mine-menu-access', 'btn-mine-menu-delete'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isShared ? 'none' : 'flex';
+      });
+    }
+
+    // ══ GESTIÓN DE INVITACIONES, ACCESO DE CONTADOR Y TRANSFERENCIA ═════════
+    function fmFormatInviteCodeInput(inp) {
+      const raw = (inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      const parts = raw.match(/.{1,4}/g) || [];
+      inp.value = parts.join('-');
+    }
+
+    function fmOpenRedeemInviteModal() {
+      const modal = document.getElementById('fm-modal-redeem-invite');
+      const inp = document.getElementById('fm-redeem-code-input');
+      const st = document.getElementById('fm-redeem-status');
+      if (inp) inp.value = '';
+      if (st) { st.style.display = 'none'; st.textContent = ''; }
+      if (modal) modal.style.display = 'flex';
+      if (inp) setTimeout(() => inp.focus(), 80);
+    }
+
+    function fmCloseRedeemInviteModal() {
+      const modal = document.getElementById('fm-modal-redeem-invite');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function fmSubmitRedeemInvite(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('fm-redeem-code-input');
+      const st = document.getElementById('fm-redeem-status');
+      const btn = document.getElementById('btn-submit-redeem-invite');
+      const code = (inp ? inp.value : '').trim();
+      if (!code || code.replace(/[^A-Za-z0-9]/g, '').length !== 12) {
+        if (st) {
+          st.style.display = 'block';
+          st.style.background = 'rgba(239,68,68,0.15)';
+          st.style.border = '1px solid rgba(239,68,68,0.4)';
+          st.style.color = '#fca5a5';
+          st.textContent = 'Ingresa un código válido de 12 caracteres (ej. XXXX-XXXX-XXXX).';
+        }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Validando...'; }
+      try {
+        const r = await vApi('/api/access/redeem', {
+          method: 'POST',
+          body: JSON.stringify({ code })
+        });
+        if (!r.ok) {
+          if (st) {
+            st.style.display = 'block';
+            st.style.background = 'rgba(239,68,68,0.15)';
+            st.style.border = '1px solid rgba(239,68,68,0.4)';
+            st.style.color = '#fca5a5';
+            st.textContent = vErrMsg(r.json, 'No se pudo canjear el código');
+          }
+          return;
+        }
+        const info = r.json.data || {};
+        fmCloseRedeemInviteModal();
+        showToast(info.kind === 'owner_transfer'
+          ? `✅ Ahora eres propietario de "${info.company_name || info.company_id}"`
+          : `✅ Acceso otorgado a "${info.company_name || info.company_id}"`);
+        await syncFromBackend(null, true);
+        showClientList();
+      } catch (err) {
+        if (st) {
+          st.style.display = 'block';
+          st.style.background = 'rgba(239,68,68,0.15)';
+          st.style.border = '1px solid rgba(239,68,68,0.4)';
+          st.style.color = '#fca5a5';
+          st.textContent = 'Error de conexión al canjear el código.';
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Canjear Código'; }
+      }
+    }
+
+    async function fmOpenAccessManagerModal() {
+      if (!activeClient || activeClient.shared) {
+        return showToast('Solo el propietario del perfil puede administrar los accesos');
+      }
+      const modal = document.getElementById('fm-modal-access-manager');
+      const sub = document.getElementById('fm-access-company-subtitle');
+      const genBox = document.getElementById('fm-generated-invite-box');
+      if (sub) sub.textContent = `Perfil: ${activeClient.name} (${activeClient.id})`;
+      if (genBox) genBox.style.display = 'none';
+      if (modal) modal.style.display = 'flex';
+      await fmLoadCompanyAccessData();
+    }
+
+    function fmCloseAccessManagerModal() {
+      const modal = document.getElementById('fm-modal-access-manager');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function fmLoadCompanyAccessData() {
+      if (!activeClient) return;
+      const membersEl = document.getElementById('fm-access-members-list');
+      const pendingEl = document.getElementById('fm-access-pending-list');
+      if (membersEl) membersEl.innerHTML = '<div style="font-size:12px; color:#94a3b8;">Cargando accesos...</div>';
+      if (pendingEl) pendingEl.innerHTML = '';
+
+      const r = await vApi(`/api/access/company/${encodeURIComponent(activeClient.id)}`);
+      if (!r.ok) {
+        if (membersEl) membersEl.innerHTML = `<div style="font-size:12px; color:#fca5a5;">${vEsc(vErrMsg(r.json, 'No se pudieron cargar los accesos'))}</div>`;
+        return;
+      }
+      const data = r.json.data || {};
+      const members = Array.isArray(data.members) ? data.members : [];
+      const pending = Array.isArray(data.pending_invites) ? data.pending_invites : [];
+
+      if (membersEl) {
+        const ownerHtml = `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
+            <div>
+              <div style="font-size:13px; font-weight:700; color:#fff;">👑 ${vEsc(data.owner || '')}</div>
+              <div style="font-size:11px; color:#a7f3d0;">Propietario principal · Control total de permisos</div>
+            </div>
+          </div>`;
+        const membersHtml = members.length === 0
+          ? '<div style="font-size:12px; color:#94a3b8; padding:8px 4px;">Ningún contador o usuario adicional tiene acceso en este momento.</div>'
+          : members.map(m => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:#fff;">${vEsc(m.nombre || m.username)} <span style="font-weight:400; color:#94a3b8;">(@${vEsc(m.username)})</span></div>
+                <div style="font-size:11px; color:#93c5fd;">Rol: ${vEsc(m.role)} · Desde ${vEsc((m.created_at || '').slice(0, 10))}</div>
+              </div>
+              <button type="button" onclick="fmRevokeAccessMember('${vEsc(m.username)}')"
+                style="padding:6px 12px; border-radius:8px; border:1px solid rgba(239,68,68,0.45); background:rgba(239,68,68,0.15); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;">
+                Revocar acceso
+              </button>
+            </div>`).join('');
+        membersEl.innerHTML = ownerHtml + membersHtml;
+      }
+
+      if (pendingEl) {
+        pendingEl.innerHTML = pending.length === 0
+          ? '<div style="font-size:12px; color:#64748b; padding:4px;">No hay códigos de invitación activos sin usar.</div>'
+          : pending.map(p => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
+              <div>
+                <div style="font-size:12.5px; font-weight:600; color:#e2e8f0;">${p.kind === 'owner_transfer' ? '🔄 Transferencia de propiedad' : '👨‍💼 Invitación para contador'}</div>
+                <div style="font-size:11px; color:#94a3b8;">Vence: ${vEsc((p.expires_at || '').replace('T', ' ').replace('Z', ' UTC'))}</div>
+              </div>
+              <button type="button" onclick="fmRevokeAccessInvite('${vEsc(p.id)}')"
+                style="padding:5px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:transparent; color:#cbd5e1; font-size:11px; cursor:pointer;">
+                Anular
+              </button>
+            </div>`).join('');
+      }
+    }
+
+    async function fmCreateAccessInvite(kind) {
+      if (!activeClient) return;
+      if (kind === 'owner_transfer') {
+        if (!confirm(`⚠️ TRANSFERIR PROPIEDAD DE "${activeClient.name}"\n\nCuando la otra cuenta canjee este código, tú perderás por completo el acceso a este perfil y se revocarán los contadores actuales.\n\n¿Deseas generar el código de transferencia?`)) {
+          return;
+        }
+      }
+      const r = await vApi('/api/access/invites', {
+        method: 'POST',
+        body: JSON.stringify({ company_id: activeClient.id, kind })
+      });
+      if (!r.ok) {
+        return showToast('❌ ' + vErrMsg(r.json, 'No se pudo generar el código'));
+      }
+      const inv = r.json.data || {};
+      const box = document.getElementById('fm-generated-invite-box');
+      const lbl = document.getElementById('fm-generated-invite-label');
+      const codeEl = document.getElementById('fm-generated-invite-code');
+      if (lbl) lbl.textContent = kind === 'owner_transfer'
+        ? '🔄 Código de Transferencia de Propiedad listo:'
+        : '👨‍💼 Código de Acceso para Contador listo:';
+      if (codeEl) codeEl.textContent = inv.code || '';
+      if (box) box.style.display = 'block';
+      await fmLoadCompanyAccessData();
+    }
+
+    function fmCopyInviteCode() {
+      const codeEl = document.getElementById('fm-generated-invite-code');
+      const txt = codeEl ? codeEl.textContent.trim() : '';
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('📋 Código copiado al portapapeles'))
+          .catch(() => showToast('Copia manualmente el código: ' + txt));
+      } else {
+        showToast('Código: ' + txt);
+      }
+    }
+
+    async function fmRevokeAccessMember(username) {
+      if (!activeClient) return;
+      if (!confirm(`¿Revocar de inmediato el acceso de "@${username}" a "${activeClient.name}"?\n\nDejará de ver este perfil y su contabilidad al instante.`)) return;
+      const r = await vApi(`/api/access/company/${encodeURIComponent(activeClient.id)}/members/${encodeURIComponent(username)}`, {
+        method: 'DELETE'
+      });
+      if (!r.ok) return showToast('❌ ' + vErrMsg(r.json, 'No se pudo revocar el acceso'));
+      showToast('✅ Acceso revocado');
+      await fmLoadCompanyAccessData();
+    }
+
+    async function fmRevokeAccessInvite(inviteId) {
+      if (!activeClient) return;
+      const r = await vApi(`/api/access/company/${encodeURIComponent(activeClient.id)}/invites/${encodeURIComponent(inviteId)}`, {
+        method: 'DELETE'
+      });
+      if (!r.ok) return showToast('❌ ' + vErrMsg(r.json, 'No se pudo anular la invitación'));
+      showToast('Invitación anulada');
+      await fmLoadCompanyAccessData();
+    }
+
     function openProfileMenu() {
+      fmSyncProfileMenuAccessUI(activeClient);
       const aw = document.getElementById('app-wrap');
       const pmv = document.getElementById('profile-menu-view');
       aw.style.opacity = '0';
@@ -19701,6 +20034,7 @@
     }
 
     function openProfileMenuFromVentas() {
+      fmSyncProfileMenuAccessUI(activeClient);
       const vw = document.getElementById('ventas-wrap');
       const pmv = document.getElementById('profile-menu-view');
       sessionStorage.setItem('f_active_view', 'profile-menu-view');
@@ -24922,6 +25256,7 @@
               pmv.style.display = 'flex'; pmv.style.opacity = '1';
               document.getElementById('menu-client-name').textContent = activeClient.name;
               document.getElementById('menu-client-type').textContent = activeClient.type === 'PF' ? 'Persona Física' : 'Persona Jurídica';
+              fmSyncProfileMenuAccessUI(activeClient);
             } else {
               showClientList();
             }

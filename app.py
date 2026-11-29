@@ -82,6 +82,7 @@ def create_app():
     from routes.admin import admin_bp
     from routes.contabilidad import contabilidad_bp
     from routes.ventas import ventas_bp
+    from routes.access import access_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(facturas_bp)
@@ -89,6 +90,7 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(contabilidad_bp)
     app.register_blueprint(ventas_bp)
+    app.register_blueprint(access_bp)
 
     # ── Iniciar Demonio de Polling de Hacienda en segundo plano ──────────
     if os.environ.get('FACTURAMI_ENABLE_POLLER', '1').lower() in ('1', 'true', 'yes') and not os.environ.get('PYTEST_CURRENT_TEST'):
