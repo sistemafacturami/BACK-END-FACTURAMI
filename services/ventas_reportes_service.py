@@ -462,7 +462,7 @@ def export_report_to_csv(report_type: str, data: Dict[str, Any]) -> str:
     writer = csv.writer(output, delimiter=',', quoting=csv.QUOTE_MINIMAL)
 
     if report_type == 'd104':
-        writer.writerow(['REPORTE FISCAL D-104 / RESUMEN DE IVA'])
+        writer.writerow(['REPORTE FISCAL D-150 / RESUMEN DE IVA'])
         writer.writerow(['Empresa', data.get('company_id', '')])
         writer.writerow(['Periodo', f"{data.get('periodo', {}).get('inicio')} al {data.get('periodo', {}).get('fin')}"])
         writer.writerow([])
@@ -601,7 +601,7 @@ def export_report_to_pdf_bytes(report_type: str, data: Dict[str, Any]) -> bytes:
         p.setFont("Helvetica-Bold", 10)
 
         if report_type == 'd104':
-            p.drawString(40, y, "RESUMEN TRIBUTARIO D-104 (IVA MENSUAL)")
+            p.drawString(40, y, "RESUMEN TRIBUTARIO D-150 (IVA MENSUAL)")
             y -= 18
             p.setFont("Helvetica", 9)
             res = data.get('resumen', {})

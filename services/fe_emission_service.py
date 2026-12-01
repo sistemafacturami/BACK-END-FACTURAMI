@@ -648,9 +648,6 @@ def sync_hacienda_status(company_id: str, document_id: str, actor: str, db_path=
     return doc_actualizado
 
 
-    return doc_actualizado
-
-
 def download_document_pdf(company_id: str, document_id: str, db_path=None) -> tuple:
     """Genera y retorna (filename, pdf_bytes)."""
     doc = get_document(company_id, document_id, db_path=db_path)
