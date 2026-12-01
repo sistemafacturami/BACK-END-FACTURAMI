@@ -4992,31 +4992,40 @@
   </div>
 
   <!-- Modal: Recuperación de contraseña por correo -->
-  <div id="fm-modal-forgot-password" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.86); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:440px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
+  <div id="fm-modal-forgot-password"
+    style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.86); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div
+      style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:440px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 style="margin:0; font-size:18px; color:#fff; font-weight:700;">🔐 Recuperar Contraseña</h3>
-        <button onclick="fmCloseForgotPasswordModal()" style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+        <button onclick="fmCloseForgotPasswordModal()"
+          style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
       </div>
 
       <div id="fm-fp-step-1">
         <p style="font-size:12.5px; color:#94a3b8; margin:0 0 14px; line-height:1.5;">
-          Ingresa tu usuario o correo electrónico registrado y te enviaremos un código de 6 dígitos para crear una contraseña nueva.
+          Ingresa tu usuario o correo electrónico registrado y te enviaremos un código de 6 dígitos para crear una
+          contraseña nueva.
         </p>
         <form onsubmit="fmSubmitForgotPassword(event)">
           <label class="auth-lbl">Usuario o Correo Electrónico</label>
-          <input type="text" id="fm-fp-identifier" class="auth-inp" placeholder="usuario o correo@ejemplo.com" autocomplete="username" required>
-          <div id="fm-fp-msg-1" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+          <input type="text" id="fm-fp-identifier" class="auth-inp" placeholder="usuario o correo@ejemplo.com"
+            autocomplete="username" required>
+          <div id="fm-fp-msg-1"
+            style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
           <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-            <button type="button" class="btn-login-secondary" onclick="fmCloseForgotPasswordModal()" style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
-            <button type="submit" id="btn-fp-send" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Enviar Código</button>
+            <button type="button" class="btn-login-secondary" onclick="fmCloseForgotPasswordModal()"
+              style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
+            <button type="submit" id="btn-fp-send" class="btn-login-primary"
+              style="width:auto; padding:10px 20px; font-size:12.5px;">Enviar Código</button>
           </div>
         </form>
       </div>
 
       <div id="fm-fp-step-2" style="display:none;">
         <p style="font-size:12.5px; color:#a7f3d0; margin:0 0 14px; line-height:1.5;">
-          Si la cuenta existe y tiene correo registrado, enviamos un código de 6 dígitos (válido por 15 minutos). Ingrésalo junto con tu nueva contraseña:
+          Si la cuenta existe y tiene correo registrado, enviamos un código de 6 dígitos (válido por 15 minutos).
+          Ingrésalo junto con tu nueva contraseña:
         </p>
         <form onsubmit="fmSubmitResetPassword(event)">
           <label class="auth-lbl">Código de 6 dígitos</label>
@@ -5025,11 +5034,15 @@
           <label class="auth-lbl" style="margin-top:10px;">Nueva Contraseña (mínimo 8 caracteres)</label>
           <input type="password" id="fm-fp-newpass" class="auth-inp" minlength="8" autocomplete="new-password" required>
           <label class="auth-lbl" style="margin-top:10px;">Confirmar Contraseña</label>
-          <input type="password" id="fm-fp-newpass2" class="auth-inp" minlength="8" autocomplete="new-password" required>
-          <div id="fm-fp-msg-2" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+          <input type="password" id="fm-fp-newpass2" class="auth-inp" minlength="8" autocomplete="new-password"
+            required>
+          <div id="fm-fp-msg-2"
+            style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
           <div style="display:flex; justify-content:space-between; gap:10px; margin-top:16px;">
-            <button type="button" class="btn-login-secondary" onclick="fmBackToForgotStep1()" style="width:auto; padding:10px 14px; font-size:12px;">← Atrás</button>
-            <button type="submit" id="btn-fp-reset" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Guardar Contraseña</button>
+            <button type="button" class="btn-login-secondary" onclick="fmBackToForgotStep1()"
+              style="width:auto; padding:10px 14px; font-size:12px;">← Atrás</button>
+            <button type="submit" id="btn-fp-reset" class="btn-login-primary"
+              style="width:auto; padding:10px 20px; font-size:12.5px;">Guardar Contraseña</button>
           </div>
         </form>
       </div>
@@ -5476,7 +5489,8 @@
           style="max-width:220px; padding:10px 16px; font-size:12px; border-color:rgba(56,189,248,0.4); color:#bae6fd; background:rgba(37,99,235,0.16);">
           🔑 Agregar con Código
         </button>
-        <button class="btn-login-secondary" onclick="showBackupRestoreModal()" style="max-width:200px; padding:10px 16px; font-size:12px;">
+        <button class="btn-login-secondary" onclick="showBackupRestoreModal()"
+          style="max-width:200px; padding:10px 16px; font-size:12px;">
           📦 Respaldos Locales
         </button>
         <button class="btn-login-secondary" onclick="doLogout()" style="max-width:180px;">Cerrar Sesión</button>
@@ -5489,97 +5503,129 @@
   </div>
 
   <!-- Modal de Restauración de Respaldos Locales -->
-  <div id="backup-restore-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-    <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.12); border-radius:14px; max-width:540px; width:100%; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.6); box-sizing:border-box;">
+  <div id="backup-restore-modal"
+    style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div
+      style="background:#0f172a; border:1px solid rgba(255,255,255,0.12); border-radius:14px; max-width:540px; width:100%; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.6); box-sizing:border-box;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="margin:0; font-size:18px; color:#fff; font-weight:700;">📦 Respaldos Locales Guardados</h3>
-        <button onclick="closeBackupRestoreModal()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
+        <button onclick="closeBackupRestoreModal()"
+          style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
       </div>
-      <p style="font-size:12px; color:#94a3b8; margin:0 0 16px 0;">Últimos respaldos rotativos generados en este dispositivo antes de sincronizaciones, cambios de cuenta o conflictos:</p>
+      <p style="font-size:12px; color:#94a3b8; margin:0 0 16px 0;">Últimos respaldos rotativos generados en este
+        dispositivo antes de sincronizaciones, cambios de cuenta o conflictos:</p>
       <div id="backup-restore-list" style="max-height:300px; overflow-y:auto; margin-bottom:20px;"></div>
       <div style="display:flex; justify-content:flex-end;">
-        <button class="btn-login-secondary" onclick="closeBackupRestoreModal()" style="width:auto; padding:8px 18px; font-size:12px;">Cerrar</button>
+        <button class="btn-login-secondary" onclick="closeBackupRestoreModal()"
+          style="width:auto; padding:8px 18px; font-size:12px;">Cerrar</button>
       </div>
     </div>
   </div>
 
   <!-- Modal: Canjear Código de Acceso / Transferencia -->
-  <div id="fm-modal-redeem-invite" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:460px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
+  <div id="fm-modal-redeem-invite"
+    style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div
+      style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:460px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h3 style="margin:0; font-size:18px; color:#fff; font-weight:700;">🔑 Agregar Perfil con Código</h3>
-        <button onclick="fmCloseRedeemInviteModal()" style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+        <button onclick="fmCloseRedeemInviteModal()"
+          style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
       </div>
       <p style="font-size:12.5px; color:#94a3b8; margin:0 0 16px 0; line-height:1.5;">
-        Ingresa el código de invitación de 12 caracteres que te compartió el propietario del perfil o su contador anterior para vincular la empresa a tu cuenta.
+        Ingresa el código de invitación de 12 caracteres que te compartió el propietario del perfil o su contador
+        anterior para vincular la empresa a tu cuenta.
       </p>
       <form onsubmit="fmSubmitRedeemInvite(event)">
         <label class="auth-lbl" style="margin-bottom:6px;">Código de Invitación</label>
         <input type="text" id="fm-redeem-code-input" class="auth-inp" placeholder="XXXX-XXXX-XXXX" maxlength="16"
-          autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:700; text-align:center; font-size:16px;"
+          autocomplete="off"
+          style="text-transform:uppercase; letter-spacing:2px; font-weight:700; text-align:center; font-size:16px;"
           oninput="fmFormatInviteCodeInput(this)">
-        <div id="fm-redeem-status" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+        <div id="fm-redeem-status"
+          style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
-          <button type="button" class="btn-login-secondary" onclick="fmCloseRedeemInviteModal()" style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
-          <button type="submit" id="btn-submit-redeem-invite" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Canjear Código</button>
+          <button type="button" class="btn-login-secondary" onclick="fmCloseRedeemInviteModal()"
+            style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
+          <button type="submit" id="btn-submit-redeem-invite" class="btn-login-primary"
+            style="width:auto; padding:10px 20px; font-size:12.5px;">Canjear Código</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal: Gestionar Accesos y Transferencia de Perfil (Solo Propietario) -->
-  <div id="fm-modal-access-manager" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); backdrop-filter:blur(8px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:18px; max-width:580px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7); box-sizing:border-box; overflow:hidden;">
-      <div style="padding:18px 22px; background:linear-gradient(135deg, #0f172a, #1e293b); border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">
+  <div id="fm-modal-access-manager"
+    style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); backdrop-filter:blur(8px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div
+      style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:18px; max-width:580px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.7); box-sizing:border-box; overflow:hidden;">
+      <div
+        style="padding:18px 22px; background:linear-gradient(135deg, #0f172a, #1e293b); border-bottom:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center;">
         <div>
           <h3 style="margin:0; font-size:17px; color:#fff; font-weight:700;">🔐 Accesos y Transferencia de Perfil</h3>
-          <p id="fm-access-company-subtitle" style="margin:3px 0 0; font-size:12px; color:#94a3b8;">Administra quién puede ver y llevar esta contabilidad</p>
+          <p id="fm-access-company-subtitle" style="margin:3px 0 0; font-size:12px; color:#94a3b8;">Administra quién
+            puede ver y llevar esta contabilidad</p>
         </div>
-        <button onclick="fmCloseAccessManagerModal()" style="background:none; border:none; color:#94a3b8; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
+        <button onclick="fmCloseAccessManagerModal()"
+          style="background:none; border:none; color:#94a3b8; font-size:24px; cursor:pointer; line-height:1;">&times;</button>
       </div>
 
       <div style="padding:20px 22px; overflow-y:auto; display:flex; flex-direction:column; gap:18px;">
         <!-- Generador de invitaciones -->
-        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:14px;">
-          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:10px;">Generar Código de Invitación (válido 48 horas, un solo uso)</div>
+        <div
+          style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:14px;">
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:10px;">Generar Código de
+            Invitación (válido 48 horas, un solo uso)</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <button type="button" onclick="fmCreateAccessInvite('accountant_access')"
               style="text-align:left; padding:12px; border-radius:10px; border:1px solid rgba(59,130,246,0.4); background:rgba(37,99,235,0.14); color:#fff; cursor:pointer;">
               <div style="font-weight:700; font-size:13px; color:#60a5fa;">👨‍💼 Dar Acceso</div>
-              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Conservas la propiedad y puedes revocarle el acceso cuando quieras.</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Conservas la propiedad y
+                puedes revocarle el acceso cuando quieras.</div>
             </button>
             <button type="button" onclick="fmCreateAccessInvite('owner_transfer')"
               style="text-align:left; padding:12px; border-radius:10px; border:1px solid rgba(245,158,11,0.4); background:rgba(245,158,11,0.12); color:#fff; cursor:pointer;">
               <div style="font-weight:700; font-size:13px; color:#fbbf24;">🔄 Transferir Propiedad</div>
-              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Entrega el perfil definitivamente al dueño; al canjearse perderás el acceso.</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:4px; line-height:1.35;">Entrega el perfil
+                definitivamente al dueño; al canjearse perderás el acceso.</div>
             </button>
           </div>
 
-          <div id="fm-generated-invite-box" style="display:none; margin-top:12px; padding:12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4);">
-            <div id="fm-generated-invite-label" style="font-size:11.5px; color:#a7f3d0; margin-bottom:6px; font-weight:600;"></div>
+          <div id="fm-generated-invite-box"
+            style="display:none; margin-top:12px; padding:12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4);">
+            <div id="fm-generated-invite-label"
+              style="font-size:11.5px; color:#a7f3d0; margin-bottom:6px; font-weight:600;"></div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <code id="fm-generated-invite-code" style="flex:1; font-size:18px; font-weight:800; letter-spacing:2px; color:#fff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:8px; text-align:center;"></code>
-              <button type="button" onclick="fmCopyInviteCode()" style="padding:9px 14px; border-radius:8px; border:none; background:#10b981; color:#06281e; font-weight:700; font-size:12px; cursor:pointer;">📋 Copiar</button>
+              <code id="fm-generated-invite-code"
+                style="flex:1; font-size:18px; font-weight:800; letter-spacing:2px; color:#fff; background:rgba(15,23,42,0.7); padding:8px 12px; border-radius:8px; text-align:center;"></code>
+              <button type="button" onclick="fmCopyInviteCode()"
+                style="padding:9px 14px; border-radius:8px; border:none; background:#10b981; color:#06281e; font-weight:700; font-size:12px; cursor:pointer;">📋
+                Copiar</button>
             </div>
-            <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">Se muestra una sola vez por seguridad. Compártelo únicamente con la persona indicada.</div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">Se muestra una sola vez por seguridad.
+              Compártelo únicamente con la persona indicada.</div>
           </div>
         </div>
 
         <!-- Personas con acceso activo -->
         <div>
-          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Personas con acceso a este perfil</div>
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Personas con acceso a este
+            perfil</div>
           <div id="fm-access-members-list" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
 
         <!-- Invitaciones pendientes -->
         <div>
-          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Invitaciones pendientes</div>
+          <div style="font-size:12.5px; font-weight:700; color:#e2e8f0; margin-bottom:8px;">Invitaciones pendientes
+          </div>
           <div id="fm-access-pending-list" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
       </div>
 
-      <div style="padding:14px 22px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:flex-end;">
-        <button class="btn-login-secondary" onclick="fmCloseAccessManagerModal()" style="width:auto; padding:8px 18px; font-size:12px;">Cerrar</button>
+      <div
+        style="padding:14px 22px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:flex-end;">
+        <button class="btn-login-secondary" onclick="fmCloseAccessManagerModal()"
+          style="width:auto; padding:8px 18px; font-size:12px;">Cerrar</button>
       </div>
     </div>
   </div>
@@ -5591,7 +5637,9 @@
         <div id="menu-client-avatar" class="profile-avatar av-pf">CL</div>
         <h2 id="menu-client-name" class="profile-name">Nombre del Cliente</h2>
         <div id="menu-client-type" class="profile-type">Persona Física</div>
-        <div id="menu-shared-banner" style="display:none; margin-top:10px; padding:8px 12px; border-radius:10px; background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.4); color:#bfdbfe; font-size:12px; line-height:1.4;"></div>
+        <div id="menu-shared-banner"
+          style="display:none; margin-top:10px; padding:8px 12px; border-radius:10px; background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.4); color:#bfdbfe; font-size:12px; line-height:1.4;">
+        </div>
       </div>
       <div class="profile-action-grid">
         <button class="profile-action-btn primary" onclick="openModule('dash')">
@@ -5622,14 +5670,16 @@
             <small>Volver a la lista</small>
           </div>
         </button>
-        <button class="profile-action-btn" id="btn-mine-menu-access" onclick="fmOpenAccessManagerModal()" style="grid-column: 1 / -1; border: 1px solid rgba(56,189,248,0.4); background: rgba(37,99,235,0.1);">
+        <button class="profile-action-btn" id="btn-mine-menu-access" onclick="fmOpenAccessManagerModal()"
+          style="grid-column: 1 / -1; border: 1px solid rgba(56,189,248,0.4); background: rgba(37,99,235,0.1);">
           <div class="action-icon">🔐</div>
           <div class="action-text">
             <strong style="color:#60a5fa;">Accesos y Permisos</strong>
             <small>Dar acceso a un contador, revocar o transferir perfil</small>
           </div>
         </button>
-        <button class="profile-action-btn danger" id="btn-mine-menu-delete" onclick="deleteClient()" style="grid-column: 1 / -1;">
+        <button class="profile-action-btn danger" id="btn-mine-menu-delete" onclick="deleteClient()"
+          style="grid-column: 1 / -1;">
           <div class="action-icon">🗑️</div>
           <div class="action-text">
             <strong>Borrar Perfil</strong>
@@ -5715,37 +5765,54 @@
   </div>
 
   <!-- ══ MODAL RÁPIDO: CARGAR LLAVE CRIPTOGRÁFICA Y HACIENDA ════════════ -->
-  <div id="fm-modal-hacienda-rapida" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); backdrop-filter:blur(8px); z-index:11000; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:#1e293b; border:1px solid #334155; border-radius:18px; width:100%; max-width:580px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.6); overflow:hidden; font-family:'Segoe UI',system-ui,sans-serif; animation:fadeInModal 0.25s ease-out;">
-      
+  <div id="fm-modal-hacienda-rapida"
+    style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); backdrop-filter:blur(8px); z-index:11000; align-items:center; justify-content:center; padding:16px;">
+    <div
+      style="background:#1e293b; border:1px solid #334155; border-radius:18px; width:100%; max-width:580px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.6); overflow:hidden; font-family:'Segoe UI',system-ui,sans-serif; animation:fadeInModal 0.25s ease-out;">
+
       <!-- Header -->
-      <div style="padding:20px 24px; background:linear-gradient(135deg, #064e3b, #0f172a); border-bottom:1px solid #047857; display:flex; justify-content:space-between; align-items:center;">
+      <div
+        style="padding:20px 24px; background:linear-gradient(135deg, #064e3b, #0f172a); border-bottom:1px solid #047857; display:flex; justify-content:space-between; align-items:center;">
         <div style="display:flex; align-items:center; gap:12px;">
-          <div style="width:44px; height:44px; border-radius:12px; background:#10b981; display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 16px rgba(16,185,129,0.4);">🔑</div>
+          <div
+            style="width:44px; height:44px; border-radius:12px; background:#10b981; display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 16px rgba(16,185,129,0.4);">
+            🔑</div>
           <div>
-            <h3 style="margin:0; font-size:17px; font-weight:700; color:#fff;">Espacio de Llave Criptográfica & Hacienda</h3>
-            <p style="margin:2px 0 0; font-size:12px; color:#a7f3d0;">Carga tu archivo .p12 y PIN para activar la facturación oficial</p>
+            <h3 style="margin:0; font-size:17px; font-weight:700; color:#fff;">Espacio de Llave Criptográfica & Hacienda
+            </h3>
+            <p style="margin:2px 0 0; font-size:12px; color:#a7f3d0;">Carga tu archivo .p12 y PIN para activar la
+              facturación oficial</p>
           </div>
         </div>
-        <button onclick="fmCerrarModalHaciendaRapida()" style="background:none; border:none; color:#94a3b8; font-size:26px; cursor:pointer; line-height:1;" title="Cerrar">&times;</button>
+        <button onclick="fmCerrarModalHaciendaRapida()"
+          style="background:none; border:none; color:#94a3b8; font-size:26px; cursor:pointer; line-height:1;"
+          title="Cerrar">&times;</button>
       </div>
 
       <!-- Body -->
       <div style="padding:22px 24px; max-height:calc(85vh - 140px); overflow-y:auto; color:#f1f5f9;">
-        
+
         <!-- Emisor / Perfil Único Vinculado -->
         <div style="margin-bottom:18px;">
-          <label style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">1. Emisor Exclusivo del Perfil</label>
-          <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; box-shadow:inset 0 2px 4px rgba(0,0,0,0.3);">
+          <label
+            style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">1.
+            Emisor Exclusivo del Perfil</label>
+          <div
+            style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; box-shadow:inset 0 2px 4px rgba(0,0,0,0.3);">
             <div style="display:flex; align-items:center; gap:12px;">
-              <div id="fm_qh_company_avatar" style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, #059669, #0284c7); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(5,150,105,0.3);">LV</div>
+              <div id="fm_qh_company_avatar"
+                style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, #059669, #0284c7); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(5,150,105,0.3);">
+                LV</div>
               <div>
-                <div id="fm_qh_company_name" style="font-weight:700; color:#fff; font-size:14.5px;">Luis Vargas Medina</div>
-                <div id="fm_qh_company_id_display" style="font-size:12px; color:#38bdf8; font-family:monospace; margin-top:1px;">Cédula: 504470991</div>
+                <div id="fm_qh_company_name" style="font-weight:700; color:#fff; font-size:14.5px;">Luis Vargas Medina
+                </div>
+                <div id="fm_qh_company_id_display"
+                  style="font-size:12px; color:#38bdf8; font-family:monospace; margin-top:1px;">Cédula: 504470991</div>
               </div>
             </div>
             <div style="text-align:right;">
-              <span style="font-size:11px; background:rgba(16,185,129,0.15); color:#34d399; padding:4px 10px; border-radius:20px; font-weight:700; border:1px solid rgba(16,185,129,0.35); display:inline-flex; align-items:center; gap:4px;">
+              <span
+                style="font-size:11px; background:rgba(16,185,129,0.15); color:#34d399; padding:4px 10px; border-radius:20px; font-weight:700; border:1px solid rgba(16,185,129,0.35); display:inline-flex; align-items:center; gap:4px;">
                 <span>🔒</span> Perfil Único
               </span>
             </div>
@@ -5756,24 +5823,36 @@
 
         <!-- Zona Drag & Drop para el .p12 -->
         <div style="margin-bottom:16px;">
-          <label style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">2. Archivo de Llave Criptográfica (.p12 o .pfx)</label>
-          <div id="fm_qh_dropzone" onclick="document.getElementById('fm_qh_file').click()" style="border:2px dashed #059669; background:rgba(5,150,105,0.08); border-radius:12px; padding:18px; text-align:center; cursor:pointer; transition:0.2s;">
+          <label
+            style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">2.
+            Archivo de Llave Criptográfica (.p12 o .pfx)</label>
+          <div id="fm_qh_dropzone" onclick="document.getElementById('fm_qh_file').click()"
+            style="border:2px dashed #059669; background:rgba(5,150,105,0.08); border-radius:12px; padding:18px; text-align:center; cursor:pointer; transition:0.2s;">
             <div style="font-size:30px; margin-bottom:4px;">📁</div>
-            <div id="fm_qh_filename" style="font-size:14px; font-weight:700; color:#34d399;">Haz clic aquí para seleccionar tu archivo .p12</div>
-            <div style="font-size:11px; color:#94a3b8; margin-top:4px;">O arrastra y suelta aquí el archivo que descargaste de TRIBU-CR / ATV</div>
-            <input type="file" id="fm_qh_file" accept=".p12,.pfx" style="display:none;" onchange="fmQhArchivoSeleccionado(this)">
+            <div id="fm_qh_filename" style="font-size:14px; font-weight:700; color:#34d399;">Haz clic aquí para
+              seleccionar tu archivo .p12</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:4px;">O arrastra y suelta aquí el archivo que
+              descargaste de TRIBU-CR / ATV</div>
+            <input type="file" id="fm_qh_file" accept=".p12,.pfx" style="display:none;"
+              onchange="fmQhArchivoSeleccionado(this)">
           </div>
         </div>
 
         <!-- Fila: PIN y Ambiente -->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
           <div>
-            <label style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">3. PIN del Certificado</label>
-            <input type="password" id="fm_qh_pin" maxlength="16" placeholder="4 dígitos (ej: 1234)" class="auth-inp" style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:15px; font-family:monospace; letter-spacing:3px;">
+            <label
+              style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">3.
+              PIN del Certificado</label>
+            <input type="password" id="fm_qh_pin" maxlength="16" placeholder="4 dígitos (ej: 1234)" class="auth-inp"
+              style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:15px; font-family:monospace; letter-spacing:3px;">
           </div>
           <div>
-            <label style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">4. Ambiente de Hacienda</label>
-            <select id="fm_qh_amb" class="auth-inp" style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:13.5px; font-weight:600;">
+            <label
+              style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">4.
+              Ambiente de Hacienda</label>
+            <select id="fm_qh_amb" class="auth-inp"
+              style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:13.5px; font-weight:600;">
               <option value="prod" selected>🟢 Producción (Real / En Vivo)</option>
               <option value="stag">🟡 Pruebas (Staging / STAG)</option>
             </select>
@@ -5781,30 +5860,43 @@
         </div>
 
         <!-- Credenciales de API de Hacienda -->
-        <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:16px;">
-          <div style="font-size:12px; font-weight:700; color:#38bdf8; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+        <div
+          style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:16px;">
+          <div
+            style="font-size:12px; font-weight:700; color:#38bdf8; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
             <span>🌐</span> 5. Credenciales API de Hacienda (TRIBU-CR / ATV)
           </div>
           <div style="margin-bottom:10px;">
-            <label style="display:block; font-size:11px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Usuario API Hacienda</label>
-            <input type="text" id="fm_qh_user" placeholder="cpf-05-0447-0991@comprobanteselectronicos.go.cr" class="auth-inp" style="width:100%; background:#1e293b; border:1px solid #334155; color:#fff; padding:9px; border-radius:6px; font-size:13px; font-family:monospace;">
+            <label style="display:block; font-size:11px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Usuario API
+              Hacienda</label>
+            <input type="text" id="fm_qh_user" placeholder="cpf-05-0447-0991@comprobanteselectronicos.go.cr"
+              class="auth-inp"
+              style="width:100%; background:#1e293b; border:1px solid #334155; color:#fff; padding:9px; border-radius:6px; font-size:13px; font-family:monospace;">
           </div>
           <div>
-            <label style="display:block; font-size:11px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Contraseña API Hacienda</label>
-            <input type="password" id="fm_qh_pass" placeholder="Clave generada en TRIBU-CR / ATV" class="auth-inp" style="width:100%; background:#1e293b; border:1px solid #334155; color:#fff; padding:9px; border-radius:6px; font-size:13px; font-family:monospace;">
+            <label style="display:block; font-size:11px; font-weight:600; color:#94a3b8; margin-bottom:4px;">Contraseña
+              API Hacienda</label>
+            <input type="password" id="fm_qh_pass" placeholder="Clave generada en TRIBU-CR / ATV" class="auth-inp"
+              style="width:100%; background:#1e293b; border:1px solid #334155; color:#fff; padding:9px; border-radius:6px; font-size:13px; font-family:monospace;">
           </div>
         </div>
 
         <!-- Código de Actividad Económica -->
         <div style="margin-bottom:16px;">
-          <label style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">6. Código de Actividad Económica (6 dígitos)</label>
-          <input type="text" id="fm_qh_actividad" placeholder="Ej: 620101 o 722003" maxlength="6" class="auth-inp" style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:14px; font-family:monospace; font-weight:700;">
+          <label
+            style="display:block; font-size:11.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">6.
+            Código de Actividad Económica (6 dígitos)</label>
+          <input type="text" id="fm_qh_actividad" placeholder="Ej: 620101 o 722003" maxlength="6" class="auth-inp"
+            style="width:100%; background:#0f172a; border:1px solid #334155; color:#fff; padding:10px; border-radius:8px; font-size:14px; font-family:monospace; font-weight:700;">
         </div>
 
-        <div id="fm_qh_msg" style="display:none; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:16px; line-height:1.5;"></div>
+        <div id="fm_qh_msg"
+          style="display:none; padding:12px 16px; border-radius:10px; font-size:13px; margin-bottom:16px; line-height:1.5;">
+        </div>
 
         <!-- Botón de Acción -->
-        <button type="button" id="fm_qh_btn_save" onclick="fmQhGuardarYActivar()" style="width:100%; padding:14px; background:linear-gradient(135deg, #10b981, #059669); border:none; border-radius:10px; color:#fff; font-size:14.5px; font-weight:800; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.4); display:flex; align-items:center; justify-content:center; gap:8px;">
+        <button type="button" id="fm_qh_btn_save" onclick="fmQhGuardarYActivar()"
+          style="width:100%; padding:14px; background:linear-gradient(135deg, #10b981, #059669); border:none; border-radius:10px; color:#fff; font-size:14.5px; font-weight:800; cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.4); display:flex; align-items:center; justify-content:center; gap:8px;">
           <span>⚡</span> GUARDAR Y ACTIVAR FACTURACIÓN EN VIVO
         </button>
 
@@ -6055,7 +6147,8 @@
             <div
               style="display:flex; justify-content:space-between; font-size:13px; font-weight:600; border-top:1px solid #e5e7eb; padding-top:8px; margin-top:2px;">
               <span style="color:#111827;">Total activo</span><span id="nc_t_total"
-                style="color:#1c3557; font-size:15px;">₡0</span></div>
+                style="color:#1c3557; font-size:15px;">₡0</span>
+            </div>
           </div>
 
           <!-- Depreciation mini cards -->
@@ -7717,7 +7810,9 @@
     <aside class="sb">
       <div class="sb-logo">
         <div class="sb-logomark">
-          <div class="sb-emblem" style="background:linear-gradient(135deg, #059669, #0d9488); box-shadow:0 4px 14px rgba(5,150,105,.45);">SV</div>
+          <div class="sb-emblem"
+            style="background:linear-gradient(135deg, #059669, #0d9488); box-shadow:0 4px 14px rgba(5,150,105,.45);">SV
+          </div>
           <div class="sb-name">FACTURAMI</div>
         </div>
         <div class="sb-tagline" style="color:#34d399;">Sistema de Ventas</div>
@@ -7748,12 +7843,23 @@
             <span>2. Facturación Electrónica</span>
             <span id="v-fe-chevron" style="margin-left:auto; font-size:10px; opacity:0.6;">▼</span>
           </div>
-          <div id="v-fe-submenu" style="display:none; flex-direction:column; gap:3px; margin:4px 10px 8px 30px; border-left:1px solid rgba(255,255,255,0.12); padding-left:10px;">
-            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nueva_factura')" style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">• Nueva factura</div>
-            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nuevo_tiquete')" style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">• Nuevo tiquete</div>
-            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nota_credito')" style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">• Notas de crédito</div>
-            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nota_debito')" style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">• Notas de débito</div>
-            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('historial')" style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">• Historial de comprobantes</div>
+          <div id="v-fe-submenu"
+            style="display:none; flex-direction:column; gap:3px; margin:4px 10px 8px 30px; border-left:1px solid rgba(255,255,255,0.12); padding-left:10px;">
+            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nueva_factura')"
+              style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">
+              • Nueva factura</div>
+            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nuevo_tiquete')"
+              style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">
+              • Nuevo tiquete</div>
+            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nota_credito')"
+              style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">
+              • Notas de crédito</div>
+            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('nota_debito')"
+              style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">
+              • Notas de débito</div>
+            <div class="v-fe-subitem" onclick="vOpenFacturacionSub('historial')"
+              style="padding:7px 10px; font-size:11.5px; color:rgba(255,255,255,0.7); cursor:pointer; border-radius:6px;">
+              • Historial de comprobantes</div>
           </div>
         </div>
 
@@ -7821,7 +7927,8 @@
       <div class="sb-user" style="cursor:pointer" onclick="openProfileMenuFromVentas()">
         <div class="sb-av" id="v-sb-av" style="background:linear-gradient(135deg, #059669, #0284c7);">EM</div>
         <div style="min-width:0;">
-          <div class="sb-un" id="v-sb-un" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Empresa</div>
+          <div class="sb-un" id="v-sb-un" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Empresa
+          </div>
           <div class="sb-ur" id="v-sb-ur">Cédula</div>
         </div>
         <div class="sb-dot"></div>
@@ -7833,20 +7940,24 @@
       <header class="top">
         <div class="top-l">
           <h1 id="v-top-title">Dashboard Comercial y Facturación Electrónica</h1>
-          <p id="v-top-sub">Resumen en tiempo real de operaciones comerciales, inventario y comprobantes electrónicos</p>
+          <p id="v-top-sub">Resumen en tiempo real de operaciones comerciales, inventario y comprobantes electrónicos
+          </p>
         </div>
         <div class="top-r" style="flex-wrap:wrap;">
-          <span id="v-top-company-pill" class="badge badge-b" style="font-family:var(--fm); font-size:11px; padding:6px 12px;">
+          <span id="v-top-company-pill" class="badge badge-b"
+            style="font-family:var(--fm); font-size:11px; padding:6px 12px;">
             🏢 Sucursal 001 · Terminal 00001
           </span>
           <span id="v-top-env-badge" class="badge badge-a" style="font-size:11px; padding:6px 12px;">
             🛠️ Hacienda: Pruebas (STAG)
           </span>
-          <button class="top-btn" onclick="fmAbrirModalHaciendaRapida()" style="background:#065f46; color:#a7f3d0; border-color:#059669; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+          <button class="top-btn" onclick="fmAbrirModalHaciendaRapida()"
+            style="background:#065f46; color:#a7f3d0; border-color:#059669; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
             <span>🔑</span> Llave Hacienda
           </button>
           <button class="top-btn" onclick="loadVentasDashboard()">↻ Actualizar</button>
-          <button class="top-btn prime" onclick="vQuickAction('nueva_factura')" style="background:linear-gradient(135deg, #059669, #0d9488);">
+          <button class="top-btn prime" onclick="vQuickAction('nueva_factura')"
+            style="background:linear-gradient(135deg, #059669, #0d9488);">
             + Nueva Factura Electrónica
           </button>
         </div>
@@ -7855,7 +7966,8 @@
       <!-- ════════════ 1. PÁGINA: DASHBOARD PRINCIPAL (SECCIÓN 4) ════════════ -->
       <div class="v-page on" id="vpg-v-dash">
         <!-- 4.3 ACCESOS RÁPIDOS -->
-        <div style="margin-bottom:8px; font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase; letter-spacing:0.08em;">
+        <div
+          style="margin-bottom:8px; font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase; letter-spacing:0.08em;">
           Accesos Rápidos Comerciales
         </div>
         <div class="v-quick-grid">
@@ -8038,7 +8150,8 @@
                 <div class="sh-t">Evolución de Ventas y Comparación entre Períodos</div>
                 <div class="sh-s">Comparativa mensual (Año actual vs Año anterior) y desglose diario</div>
               </div>
-              <select id="vd_chart_mode_sel" class="top-sel" style="padding:4px 10px; font-size:11px;" onchange="renderVentasPeriodoChart()">
+              <select id="vd_chart_mode_sel" class="top-sel" style="padding:4px 10px; font-size:11px;"
+                onchange="renderVentasPeriodoChart()">
                 <option value="mes">Ventas por Mes (Comparativo)</option>
                 <option value="dia">Ventas por Día</option>
               </select>
@@ -8141,20 +8254,31 @@
       <!-- ════════════ 2. PÁGINA: FACTURACIÓN ELECTRÓNICA ════════════ -->
       <div class="v-page" id="vpg-v-facturacion">
         <div class="card" style="margin-bottom:16px;">
-          <div class="sh" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="sh"
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <div class="sh-t" id="v-fe-sec-title">Facturación Electrónica Oficial (Ministerio de Hacienda CR)</div>
-              <div class="sh-s">Emisión y control de Facturas (01), Tiquetes (04), Notas de Crédito (03) y Notas de Débito (02)</div>
+              <div class="sh-s">Emisión y control de Facturas (01), Tiquetes (04), Notas de Crédito (03) y Notas de
+                Débito (02)</div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="top-btn prime" id="btn-fe-nav-nueva_factura" onclick="vOpenFacturacionSub('nueva_factura')">Nueva Factura (01)</button>
-              <button type="button" class="top-btn" id="btn-fe-nav-nuevo_tiquete" onclick="vOpenFacturacionSub('nuevo_tiquete')">Nuevo Tiquete (04)</button>
-              <button type="button" class="top-btn" id="btn-fe-nav-nota_credito" onclick="vOpenFacturacionSub('nota_credito')">Nota de Crédito (03)</button>
-              <button type="button" class="top-btn" id="btn-fe-nav-nota_debito" onclick="vOpenFacturacionSub('nota_debito')">Nota de Débito (02)</button>
-              <button type="button" class="top-btn" id="btn-fe-nav-historial" onclick="vOpenFacturacionSub('historial')">📋 Historial</button>
-              <button type="button" class="top-btn" id="btn-fe-nav-receptor" onclick="vOpenFacturacionSub('receptor')">📥 Confirmar Compras (MR)</button>
-              <button type="button" class="top-btn" id="btn-fe-retry-queue" onclick="vRetryHaciendaQueue()" title="Reintentar comprobantes pendientes o en contingencia">🔄 Reintentar Cola</button>
-              <button type="button" class="top-btn" id="btn-fe-poll-pending" onclick="vPollPendingHacienda()" title="Consultar estado de todos los comprobantes en proceso ante Hacienda">⚡ Sincronizar Hacienda</button>
+              <button type="button" class="top-btn prime" id="btn-fe-nav-nueva_factura"
+                onclick="vOpenFacturacionSub('nueva_factura')">Nueva Factura (01)</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-nuevo_tiquete"
+                onclick="vOpenFacturacionSub('nuevo_tiquete')">Nuevo Tiquete (04)</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-nota_credito"
+                onclick="vOpenFacturacionSub('nota_credito')">Nota de Crédito (03)</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-nota_debito"
+                onclick="vOpenFacturacionSub('nota_debito')">Nota de Débito (02)</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-historial"
+                onclick="vOpenFacturacionSub('historial')">📋 Historial</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-receptor"
+                onclick="vOpenFacturacionSub('receptor')">📥 Confirmar Compras (MR)</button>
+              <button type="button" class="top-btn" id="btn-fe-retry-queue" onclick="vRetryHaciendaQueue()"
+                title="Reintentar comprobantes pendientes o en contingencia">🔄 Reintentar Cola</button>
+              <button type="button" class="top-btn" id="btn-fe-poll-pending" onclick="vPollPendingHacienda()"
+                title="Consultar estado de todos los comprobantes en proceso ante Hacienda">⚡ Sincronizar
+                Hacienda</button>
             </div>
           </div>
 
@@ -8164,13 +8288,15 @@
               <input type="hidden" id="v_fe_tipo_doc" value="01">
 
               <!-- ENCABEZADO DEL DOCUMENTO -->
-              <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px; background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border);">
+              <div class="m-grid"
+                style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px; background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border);">
                 <div class="fc">
                   <div class="flbl">Cliente Receptor <span style="color:var(--red)">*</span></div>
                   <select id="v_fe_cliente_sel" class="finp" onchange="vOnFeClienteChange()" required>
                     <option value="">Cargando clientes...</option>
                   </select>
-                  <small id="v_fe_cli_info" style="font-size:11px; color:var(--ink3); margin-top:3px;">Seleccione receptor</small>
+                  <small id="v_fe_cli_info" style="font-size:11px; color:var(--ink3); margin-top:3px;">Seleccione
+                    receptor</small>
                 </div>
                 <div class="fc">
                   <div class="flbl">Condición de Venta</div>
@@ -8207,7 +8333,8 @@
                       <option value="CRC" selected>CRC (₡)</option>
                       <option value="USD">USD ($)</option>
                     </select>
-                    <input type="number" step="0.01" id="v_fe_tipo_cambio" class="finp" value="1.0" style="flex:1; display:none;" placeholder="T.C.">
+                    <input type="number" step="0.01" id="v_fe_tipo_cambio" class="finp" value="1.0"
+                      style="flex:1; display:none;" placeholder="T.C.">
                   </div>
                 </div>
                 <div class="fc">
@@ -8221,8 +8348,10 @@
               </div>
 
               <!-- BLOQUE DE INFORMACIÓN DE REFERENCIA (Notas de Crédito y Débito) -->
-              <div id="v_fe_ref_container" style="display:none; background:#fff8e6; padding:12px; border-radius:8px; border:1px solid #ffd591; margin-bottom:14px;">
-                <div style="font-weight:700; font-size:12px; color:#d46b08; margin-bottom:8px;">⚠️ Información del Documento de Referencia (Obligatorio en Notas de Crédito / Débito)</div>
+              <div id="v_fe_ref_container"
+                style="display:none; background:#fff8e6; padding:12px; border-radius:8px; border:1px solid #ffd591; margin-bottom:14px;">
+                <div style="font-weight:700; font-size:12px; color:#d46b08; margin-bottom:8px;">⚠️ Información del
+                  Documento de Referencia (Obligatorio en Notas de Crédito / Débito)</div>
                 <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
                   <div class="fc">
                     <div class="flbl">Tipo Doc. Referencia</div>
@@ -8233,7 +8362,8 @@
                   </div>
                   <div class="fc" style="flex:2;">
                     <div class="flbl">Clave o Consecutivo Referencia</div>
-                    <input type="text" id="v_fe_ref_numero" class="finp mono" placeholder="Clave de 50 dígitos o consecutivo...">
+                    <input type="text" id="v_fe_ref_numero" class="finp mono"
+                      placeholder="Clave de 50 dígitos o consecutivo...">
                   </div>
                   <div class="fc">
                     <div class="flbl">Código Motivo</div>
@@ -8247,7 +8377,8 @@
                   </div>
                   <div class="fc" style="flex:2;">
                     <div class="flbl">Razón / Justificación</div>
-                    <input type="text" id="v_fe_ref_razon" class="finp" placeholder="Ej: Anulación de venta, devolución de mercadería...">
+                    <input type="text" id="v_fe_ref_razon" class="finp"
+                      placeholder="Ej: Anulación de venta, devolución de mercadería...">
                   </div>
                 </div>
               </div>
@@ -8283,9 +8414,11 @@
               </div>
 
               <!-- RESUMEN DE TOTALES Y BOTÓN DE EMISIÓN -->
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px; background:var(--cream2); padding:16px; border-radius:8px; border:1px solid var(--border);">
+              <div
+                style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px; background:var(--cream2); padding:16px; border-radius:8px; border:1px solid var(--border);">
                 <div style="flex:1; min-width:240px;">
-                  <button type="submit" class="top-btn prime" id="btn-v-emitir-fe" style="padding:10px 20px; font-size:13px; font-weight:700;">
+                  <button type="submit" class="top-btn prime" id="btn-v-emitir-fe"
+                    style="padding:10px 20px; font-size:13px; font-weight:700;">
                     Emitir y Enviar
                   </button>
                   <button type="button" class="top-btn" onclick="vResetFeForm()" style="margin-left:8px;">
@@ -8307,7 +8440,8 @@
                     <span>Impuesto (IVA):</span>
                     <span id="v_fe_impuestos" class="mono bold">0.00</span>
                   </div>
-                  <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; border-top:2px solid var(--border); padding-top:6px; margin-top:4px; color:var(--ink);">
+                  <div
+                    style="display:flex; justify-content:space-between; font-size:16px; font-weight:800; border-top:2px solid var(--border); padding-top:6px; margin-top:4px; color:var(--ink);">
                     <span>Total Comprobante:</span>
                     <span id="v_fe_total" class="mono">0.00</span>
                   </div>
@@ -8321,7 +8455,8 @@
             <div class="v-filter-bar" style="margin-bottom:14px; gap:10px;">
               <div class="v-filter-group" style="flex:2; min-width:200px;">
                 <label for="v_fe_hist_search">Buscar comprobante</label>
-                <input type="text" id="v_fe_hist_search" class="top-sel" placeholder="Clave, consecutivo, cliente..." oninput="vFilterFeHistory()">
+                <input type="text" id="v_fe_hist_search" class="top-sel" placeholder="Clave, consecutivo, cliente..."
+                  oninput="vFilterFeHistory()">
               </div>
               <div class="v-filter-group" style="flex:1; min-width:140px;">
                 <label for="v_fe_hist_tipo">Tipo Comprobante</label>
@@ -8356,29 +8491,44 @@
 
           <!-- PANEL 3: CONFIRMACIÓN DE COMPRAS (MENSAJE RECEPTOR v4.4: 05 / 06 / 07) -->
           <div id="v-fe-receptor-panel" style="display:none;">
-            <div style="background:var(--cream2); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px;">
-              <div style="font-size:13px; font-weight:700; color:var(--ink); margin-bottom:6px;">📥 Cargar XML de Factura de Proveedor</div>
+            <div
+              style="background:var(--cream2); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink); margin-bottom:6px;">📥 Cargar XML de
+                Factura de Proveedor</div>
               <div style="font-size:11.5px; color:var(--ink3); margin-bottom:12px;">
-                Sube el archivo <code>.xml</code> enviado por tu proveedor para aceptar o rechazar el gasto ante Hacienda y respaldar el crédito fiscal del IVA.
+                Sube el archivo <code>.xml</code> enviado por tu proveedor para aceptar o rechazar el gasto ante
+                Hacienda y respaldar el crédito fiscal del IVA.
               </div>
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
-                <input type="file" id="v_mr_file_input" accept=".xml,text/xml,application/xml" onchange="vOnMrXmlFileSelected(this)" class="finp" style="max-width:360px;">
+                <input type="file" id="v_mr_file_input" accept=".xml,text/xml,application/xml"
+                  onchange="vOnMrXmlFileSelected(this)" class="finp" style="max-width:360px;">
                 <span id="v_mr_parse_status" style="font-size:12px; color:var(--ink3);"></span>
               </div>
 
-              <div id="v_mr_preview_box" style="display:none; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:14px;">
-                <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; font-size:12px;">
-                  <div><span style="color:var(--ink3);">Proveedor:</span><div id="v_mr_emisor_nom" class="bold"></div></div>
-                  <div><span style="color:var(--ink3);">Cédula Emisor:</span><div id="v_mr_emisor_id" class="mono bold"></div></div>
-                  <div><span style="color:var(--ink3);">IVA Total:</span><div id="v_mr_impuesto" class="mono bold"></div></div>
-                  <div><span style="color:var(--ink3);">Total Factura:</span><div id="v_mr_total" class="mono bold" style="color:var(--green);"></div></div>
+              <div id="v_mr_preview_box"
+                style="display:none; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:14px;">
+                <div class="m-grid"
+                  style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; font-size:12px;">
+                  <div><span style="color:var(--ink3);">Proveedor:</span>
+                    <div id="v_mr_emisor_nom" class="bold"></div>
+                  </div>
+                  <div><span style="color:var(--ink3);">Cédula Emisor:</span>
+                    <div id="v_mr_emisor_id" class="mono bold"></div>
+                  </div>
+                  <div><span style="color:var(--ink3);">IVA Total:</span>
+                    <div id="v_mr_impuesto" class="mono bold"></div>
+                  </div>
+                  <div><span style="color:var(--ink3);">Total Factura:</span>
+                    <div id="v_mr_total" class="mono bold" style="color:var(--green);"></div>
+                  </div>
                 </div>
                 <div style="margin-top:8px; font-size:11px; color:var(--ink3); word-break:break-all;">
                   Clave: <span id="v_mr_clave" class="mono"></span>
                 </div>
               </div>
 
-              <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div class="m-grid"
+                style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
                 <div class="fc">
                   <div class="flbl">Decisión (Mensaje Receptor)</div>
                   <select id="v_mr_mensaje" class="finp">
@@ -8399,7 +8549,8 @@
                 </div>
                 <div class="fc">
                   <div class="flbl">Detalle / Motivo</div>
-                  <input type="text" id="v_mr_detalle" class="finp" placeholder="Aceptado conforme" value="Aceptado conforme">
+                  <input type="text" id="v_mr_detalle" class="finp" placeholder="Aceptado conforme"
+                    value="Aceptado conforme">
                 </div>
               </div>
 
@@ -8427,12 +8578,14 @@
               <div class="sh-t">Directorio Comercial de Clientes</div>
               <div class="sh-s">Clientes receptores independientes para esta empresa (validación oficial CR)</div>
             </div>
-            <button class="top-btn prime" id="btn-v-nuevo-cliente" onclick="vOpenClienteModal()">+ Nuevo Cliente</button>
+            <button class="top-btn prime" id="btn-v-nuevo-cliente" onclick="vOpenClienteModal()">+ Nuevo
+              Cliente</button>
           </div>
           <div class="v-filter-bar" style="margin-bottom: 14px; gap: 10px;">
             <div class="v-filter-group" style="flex: 2; min-width: 200px;">
               <label for="v_cli_search">Buscar cliente</label>
-              <input type="text" id="v_cli_search" class="top-sel" placeholder="Nombre, cédula, teléfono, correo..." oninput="vSearchClientes()">
+              <input type="text" id="v_cli_search" class="top-sel" placeholder="Nombre, cédula, teléfono, correo..."
+                oninput="vSearchClientes()">
             </div>
             <div class="v-filter-group" style="flex: 1; min-width: 140px;">
               <label for="v_cli_estado">Estado</label>
@@ -8462,13 +8615,15 @@
             </div>
             <div style="display:flex; gap:8px;">
               <button class="top-btn" onclick="vOpenCategoriasModal()">📁 Categorías</button>
-              <button class="top-btn prime" id="btn-v-nuevo-producto" onclick="vOpenProductoModal()">+ Nuevo Producto / Servicio</button>
+              <button class="top-btn prime" id="btn-v-nuevo-producto" onclick="vOpenProductoModal()">+ Nuevo Producto /
+                Servicio</button>
             </div>
           </div>
           <div class="v-filter-bar" style="margin-bottom: 14px; gap: 10px;">
             <div class="v-filter-group" style="flex: 2; min-width: 180px;">
               <label for="v_prod_search">Buscar en catálogo</label>
-              <input type="text" id="v_prod_search" class="top-sel" placeholder="Código SKU, CABYS, nombre..." oninput="vSearchProductos()">
+              <input type="text" id="v_prod_search" class="top-sel" placeholder="Código SKU, CABYS, nombre..."
+                oninput="vSearchProductos()">
             </div>
             <div class="v-filter-group" style="flex: 1; min-width: 140px;">
               <label for="v_prod_cat">Categoría</label>
@@ -8493,7 +8648,8 @@
               </select>
             </div>
             <div style="display:flex; align-items:flex-end; gap:8px;">
-              <button class="top-btn" id="btn-v-stock-bajo" onclick="vToggleStockBajoFilter(this)">⚠️ Stock Bajo</button>
+              <button class="top-btn" id="btn-v-stock-bajo" onclick="vToggleStockBajoFilter(this)">⚠️ Stock
+                Bajo</button>
               <button class="top-btn" onclick="vLoadProductos()">Refrescar</button>
             </div>
           </div>
@@ -8506,35 +8662,51 @@
       <!-- ════════════ 5. PÁGINA: INVENTARIO ════════════ -->
       <div class="v-page" id="vpg-v-inventario">
         <div class="card" style="margin-bottom:16px;">
-          <div class="sh" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="sh"
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <div class="sh-t">Control de Inventario y Kardex de Movimientos</div>
               <div class="sh-s">Entradas, salidas, ajustes de existencias y costeo promedio ponderado</div>
             </div>
             <div style="display:flex; gap:8px;">
-              <button type="button" class="top-btn" id="btn-v-inv-modo-val" onclick="vSetInventarioModo('valorizacion')">📦 Valorización General</button>
-              <button type="button" class="top-btn" id="btn-v-inv-modo-kdx" onclick="vSetInventarioModo('kardex')">📑 Kardex por Producto</button>
-              <button type="button" class="top-btn prime" onclick="vOpenKardexMovModal()">+ Registrar Movimiento</button>
+              <button type="button" class="top-btn" id="btn-v-inv-modo-val"
+                onclick="vSetInventarioModo('valorizacion')">📦 Valorización General</button>
+              <button type="button" class="top-btn" id="btn-v-inv-modo-kdx" onclick="vSetInventarioModo('kardex')">📑
+                Kardex por Producto</button>
+              <button type="button" class="top-btn prime" onclick="vOpenKardexMovModal()">+ Registrar
+                Movimiento</button>
             </div>
           </div>
 
           <!-- RESUMEN DE INDICADORES DE INVENTARIO -->
-          <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:16px;">
-            <div style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
-              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Valor al Costo</div>
-              <div id="v_kdx_kpi_costo" style="font-size:18px; font-weight:800; color:var(--ink); margin-top:4px;" class="mono">₡0.00</div>
+          <div class="m-grid"
+            style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:16px;">
+            <div
+              style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Valor al Costo
+              </div>
+              <div id="v_kdx_kpi_costo" style="font-size:18px; font-weight:800; color:var(--ink); margin-top:4px;"
+                class="mono">₡0.00</div>
             </div>
-            <div style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
-              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Valor al PVP</div>
-              <div id="v_kdx_kpi_pvp" style="font-size:18px; font-weight:800; color:var(--blue); margin-top:4px;" class="mono">₡0.00</div>
+            <div
+              style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Valor al PVP
+              </div>
+              <div id="v_kdx_kpi_pvp" style="font-size:18px; font-weight:800; color:var(--blue); margin-top:4px;"
+                class="mono">₡0.00</div>
             </div>
-            <div style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
-              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Artículos Bajo Stock</div>
+            <div
+              style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Artículos Bajo
+                Stock</div>
               <div id="v_kdx_kpi_bajos" style="font-size:18px; font-weight:800; color:#d46b08; margin-top:4px;">0</div>
             </div>
-            <div style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
-              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Artículos Agotados</div>
-              <div id="v_kdx_kpi_agotados" style="font-size:18px; font-weight:800; color:var(--red); margin-top:4px;">0</div>
+            <div
+              style="background:var(--cream2); padding:12px 14px; border-radius:8px; border:1px solid var(--border);">
+              <div style="font-size:11px; font-weight:700; color:var(--ink3); text-transform:uppercase;">Artículos
+                Agotados</div>
+              <div id="v_kdx_kpi_agotados" style="font-size:18px; font-weight:800; color:var(--red); margin-top:4px;">0
+              </div>
             </div>
           </div>
 
@@ -8548,7 +8720,8 @@
             </div>
             <div class="v-filter-group" style="flex:1; min-width:140px;">
               <label for="v_kdx_search">Buscar artículo</label>
-              <input type="text" id="v_kdx_search" class="top-sel" placeholder="Nombre, SKU, CABYS..." oninput="vFilterInventario()">
+              <input type="text" id="v_kdx_search" class="top-sel" placeholder="Nombre, SKU, CABYS..."
+                oninput="vFilterInventario()">
             </div>
             <div style="display:flex; align-items:flex-end; gap:8px;">
               <button type="button" class="top-btn" onclick="vLoadInventario()">Refrescar</button>
@@ -8565,7 +8738,8 @@
       <!-- ════════════ 6. PÁGINA: COTIZACIONES ════════════ -->
       <div class="v-page" id="vpg-v-cotizaciones">
         <div class="card" style="margin-bottom:16px;">
-          <div class="sh" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="sh"
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <div class="sh-t">Cotizaciones y Proformas Comerciales</div>
               <div class="sh-s">Preparación de ofertas, seguimiento y facturación directa en 1 clic</div>
@@ -8577,7 +8751,8 @@
           <div class="v-filter-bar" style="margin-bottom:14px; gap:10px;">
             <div class="v-filter-group" style="flex:2; min-width:200px;">
               <label for="v_cot_search">Buscar cotización</label>
-              <input type="text" id="v_cot_search" class="top-sel" placeholder="Número (COT-...), cliente, cédula..." oninput="vFilterCotizaciones()">
+              <input type="text" id="v_cot_search" class="top-sel" placeholder="Número (COT-...), cliente, cédula..."
+                oninput="vFilterCotizaciones()">
             </div>
             <div class="v-filter-group" style="flex:1; min-width:140px;">
               <label for="v_cot_estado">Estado</label>
@@ -8604,7 +8779,8 @@
       <!-- ════════════ 7. PÁGINA: PEDIDOS ════════════ -->
       <div class="v-page" id="vpg-v-pedidos">
         <div class="card" style="margin-bottom:16px;">
-          <div class="sh" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="sh"
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <div class="sh-t">Pedidos y Órdenes de Venta</div>
               <div class="sh-s">Control de pedidos pendientes, preparación, despacho y facturación</div>
@@ -8615,7 +8791,8 @@
           <div class="v-filter-bar" style="margin-bottom:14px; gap:10px;">
             <div class="v-filter-group" style="flex:2; min-width:200px;">
               <label for="v_ped_search">Buscar pedido</label>
-              <input type="text" id="v_ped_search" class="top-sel" placeholder="Número (PED-...), cliente..." oninput="vFilterPedidos()">
+              <input type="text" id="v_ped_search" class="top-sel" placeholder="Número (PED-...), cliente..."
+                oninput="vFilterPedidos()">
             </div>
             <div class="v-filter-group" style="flex:1; min-width:140px;">
               <label for="v_ped_estado">Estado</label>
@@ -8643,7 +8820,8 @@
       <div class="v-page" id="vpg-v-pos">
         <div class="card" style="margin-bottom:16px;">
           <!-- BARRA DE ESTADO DEL TURNO / CAJA -->
-          <div id="v-pos-shift-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--cream2); padding:12px 16px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
+          <div id="v-pos-shift-bar"
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--cream2); padding:12px 16px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
             <div id="v-pos-shift-info">Cargando estado de la caja...</div>
             <div id="v-pos-shift-actions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
           </div>
@@ -8654,20 +8832,26 @@
               <!-- PANEL IZQUIERDO: BÚSQUEDA Y SELECCIÓN DE ARTÍCULOS -->
               <div>
                 <div style="display:flex; gap:8px; margin-bottom:12px;">
-                  <input type="text" id="v_pos_search" class="finp" placeholder="🔍 Buscar por nombre, código interno o escanear código de barras (ENTER)..." onkeydown="vOnPosSearchKeyDown(event)" style="font-size:13px; padding:10px;">
+                  <input type="text" id="v_pos_search" class="finp"
+                    placeholder="🔍 Buscar por nombre, código interno o escanear código de barras (ENTER)..."
+                    onkeydown="vOnPosSearchKeyDown(event)" style="font-size:13px; padding:10px;">
                   <button type="button" class="top-btn" onclick="vSearchPosProducts()">Buscar</button>
                 </div>
-                <div id="v_pos_catalog_grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:10px; max-height:480px; overflow-y:auto; padding-right:4px;">
+                <div id="v_pos_catalog_grid"
+                  style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:10px; max-height:480px; overflow-y:auto; padding-right:4px;">
                   <!-- Artículos cargados dinámicamente -->
                 </div>
               </div>
 
               <!-- PANEL DERECHO: TICKET DE VENTA EN CURSO -->
-              <div style="background:var(--cream2); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div
+                style="background:var(--cream2); border:1px solid var(--border); border-radius:8px; padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+                  <div
+                    style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
                     <span style="font-weight:700; font-size:13px; color:var(--ink);">Ticket de Venta</span>
-                    <button type="button" class="top-btn" onclick="vClearPosTicket()" style="font-size:11px; padding:3px 7px;">Limpiar</button>
+                    <button type="button" class="top-btn" onclick="vClearPosTicket()"
+                      style="font-size:11px; padding:3px 7px;">Limpiar</button>
                   </div>
 
                   <!-- RECEPTOR EN POS -->
@@ -8679,8 +8863,10 @@
                   </div>
 
                   <!-- ITEMS EN TICKET -->
-                  <div id="v_pos_ticket_items" style="max-height:220px; overflow-y:auto; margin-bottom:12px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:6px;">
-                    <div style="padding:20px; text-align:center; color:var(--ink3); font-size:12px;">El ticket está vacío. Seleccione productos.</div>
+                  <div id="v_pos_ticket_items"
+                    style="max-height:220px; overflow-y:auto; margin-bottom:12px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:6px;">
+                    <div style="padding:20px; text-align:center; color:var(--ink3); font-size:12px;">El ticket está
+                      vacío. Seleccione productos.</div>
                   </div>
                 </div>
 
@@ -8689,36 +8875,45 @@
                   <div class="fc" style="margin-bottom:8px;">
                     <div class="flbl">Medio de Pago</div>
                     <div style="display:flex; gap:4px;">
-                      <button type="button" class="top-btn prime" id="btn-pos-mp-01" onclick="vSetPosMedioPago('01')" style="flex:1; font-size:11px; padding:6px;">💵 Efectivo</button>
-                      <button type="button" class="top-btn" id="btn-pos-mp-02" onclick="vSetPosMedioPago('02')" style="flex:1; font-size:11px; padding:6px;">💳 Tarjeta</button>
-                      <button type="button" class="top-btn" id="btn-pos-mp-06" onclick="vSetPosMedioPago('06')" style="flex:1; font-size:11px; padding:6px;">📱 SINPE Móvil</button>
+                      <button type="button" class="top-btn prime" id="btn-pos-mp-01" onclick="vSetPosMedioPago('01')"
+                        style="flex:1; font-size:11px; padding:6px;">💵 Efectivo</button>
+                      <button type="button" class="top-btn" id="btn-pos-mp-02" onclick="vSetPosMedioPago('02')"
+                        style="flex:1; font-size:11px; padding:6px;">💳 Tarjeta</button>
+                      <button type="button" class="top-btn" id="btn-pos-mp-06" onclick="vSetPosMedioPago('06')"
+                        style="flex:1; font-size:11px; padding:6px;">📱 SINPE Móvil</button>
                     </div>
                   </div>
 
                   <div id="v_pos_pago_efectivo_box" style="margin-bottom:10px;">
                     <div class="fc">
                       <div class="flbl">Efectivo Recibido</div>
-                      <input type="number" step="any" id="v_pos_monto_recibido" class="finp mono bold" placeholder="0.00" oninput="vCalcPosVuelto()" style="font-size:14px; text-align:right;">
+                      <input type="number" step="any" id="v_pos_monto_recibido" class="finp mono bold"
+                        placeholder="0.00" oninput="vCalcPosVuelto()" style="font-size:14px; text-align:right;">
                     </div>
-                    <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:13px; font-weight:700; color:#d46b08;">
+                    <div
+                      style="display:flex; justify-content:space-between; margin-top:6px; font-size:13px; font-weight:700; color:#d46b08;">
                       <span>Vuelto / Cambio:</span>
                       <span id="v_pos_vuelto_val" class="mono">₡0.00</span>
                     </div>
                   </div>
 
                   <!-- TOTAL TICKET -->
-                  <div style="background:#fff; padding:10px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
-                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--ink3); margin-bottom:2px;">
+                  <div
+                    style="background:#fff; padding:10px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
+                    <div
+                      style="display:flex; justify-content:space-between; font-size:12px; color:var(--ink3); margin-bottom:2px;">
                       <span>Subtotal + IVA:</span>
                       <span id="v_pos_ticket_sub" class="mono">₡0.00</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:800; color:var(--ink);">
+                    <div
+                      style="display:flex; justify-content:space-between; font-size:18px; font-weight:800; color:var(--ink);">
                       <span>TOTAL:</span>
                       <span id="v_pos_ticket_total" class="mono">₡0.00</span>
                     </div>
                   </div>
 
-                  <button type="button" class="top-btn prime" id="btn-v-pos-cobrar" onclick="vExecutePosSale()" style="width:100%; padding:12px; font-size:14px; font-weight:800; background:var(--green); border-color:var(--green);">
+                  <button type="button" class="top-btn prime" id="btn-v-pos-cobrar" onclick="vExecutePosSale()"
+                    style="width:100%; padding:12px; font-size:14px; font-weight:800; background:var(--green); border-color:var(--green);">
                     ⚡ COBRAR E IMPRIMIR
                   </button>
                 </div>
@@ -8727,15 +8922,19 @@
           </div>
 
           <!-- PANEL DE APERTURA (CUANDO LA CAJA ESTÁ CERRADA) -->
-          <div id="v-pos-apertura-panel" style="display:none; padding:40px 20px; text-align:center; max-width:420px; margin:0 auto;">
+          <div id="v-pos-apertura-panel"
+            style="display:none; padding:40px 20px; text-align:center; max-width:420px; margin:0 auto;">
             <div style="font-size:40px; margin-bottom:10px;">🔒</div>
             <div style="font-size:16px; font-weight:700; color:var(--ink); margin-bottom:6px;">Caja Cerrada</div>
-            <div style="font-size:12px; color:var(--ink3); margin-bottom:18px;">Ingrese el fondo de caja inicial en efectivo para iniciar el turno de ventas.</div>
+            <div style="font-size:12px; color:var(--ink3); margin-bottom:18px;">Ingrese el fondo de caja inicial en
+              efectivo para iniciar el turno de ventas.</div>
             <div class="fc" style="margin-bottom:14px; text-align:left;">
               <div class="flbl">Fondo de Caja Inicial (Efectivo) <span style="color:var(--red)">*</span></div>
-              <input type="number" step="any" min="0" id="v_pos_init_amount" class="finp mono bold" value="0" style="font-size:16px; text-align:right;">
+              <input type="number" step="any" min="0" id="v_pos_init_amount" class="finp mono bold" value="0"
+                style="font-size:16px; text-align:right;">
             </div>
-            <button type="button" class="top-btn prime" onclick="vSubmitOpenShift()" style="width:100%; padding:10px; font-size:13px; font-weight:700;">
+            <button type="button" class="top-btn prime" onclick="vSubmitOpenShift()"
+              style="width:100%; padding:10px; font-size:13px; font-weight:700;">
               🔓 Iniciar Turno y Abrir Caja
             </button>
           </div>
@@ -8748,7 +8947,8 @@
           <div class="sh">
             <div>
               <div class="sh-t">Cuentas por Cobrar y Gestión de Crédito</div>
-              <div class="sh-s">Control de facturas a crédito, abonos parciales, vencimientos y antigüedad de saldos</div>
+              <div class="sh-s">Control de facturas a crédito, abonos parciales, vencimientos y antigüedad de saldos
+              </div>
             </div>
           </div>
           <div id="v-cxc-dynamic-content"></div>
@@ -8787,7 +8987,8 @@
           <div class="sh">
             <div>
               <div class="sh-t">Configuración de Facturación Electrónica y Perfil Empresarial</div>
-              <div class="sh-s">Parámetros fiscales, sucursales, terminales, consecutivos, ambiente Hacienda y mapeo contable</div>
+              <div class="sh-s">Parámetros fiscales, sucursales, terminales, consecutivos, ambiente Hacienda y mapeo
+                contable</div>
             </div>
           </div>
           <div id="v-config-dynamic-content"></div>
@@ -8822,8 +9023,10 @@
         </div>
         <div class="fc">
           <div class="flbl">Número de Identificación <span style="color:var(--red)">*</span></div>
-          <input id="v_cli_num_id" class="finp" placeholder="Ej: 102340567" required autocomplete="off" oninput="vUpdateCedulaHelper()">
-          <div id="v_cli_id_helper" style="font-size:10px; color:var(--ink3); margin-top:2px;">9 dígitos numéricos exactos</div>
+          <input id="v_cli_num_id" class="finp" placeholder="Ej: 102340567" required autocomplete="off"
+            oninput="vUpdateCedulaHelper()">
+          <div id="v_cli_id_helper" style="font-size:10px; color:var(--ink3); margin-top:2px;">9 dígitos numéricos
+            exactos</div>
         </div>
       </div>
       <div class="m-grid" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:10px;">
@@ -8872,8 +9075,10 @@
         <div class="flbl">Dirección / Otras Señas</div>
         <input id="v_cli_direccion" class="finp" placeholder="Detalle de ubicación...">
       </div>
-      <div style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:14px;">
-        <div style="font-size:11px; font-weight:700; color:var(--ink); margin-bottom:8px;">Condiciones Comerciales y Crédito</div>
+      <div
+        style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:14px;">
+        <div style="font-size:11px; font-weight:700; color:var(--ink); margin-bottom:8px;">Condiciones Comerciales y
+          Crédito</div>
         <div class="m-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px;">
           <div class="fc">
             <div class="flbl">Venta por defecto</div>
@@ -8902,7 +9107,8 @@
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalCliente').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalCliente').close()">Cancelar</button>
         <button type="submit" class="top-btn prime" id="btn-v-guardar-cliente">Guardar Cliente</button>
       </div>
     </form>
@@ -8938,8 +9144,10 @@
         </div>
         <div class="fc">
           <div class="flbl">Código CABYS (13 dígitos) <span style="color:var(--red)">*</span></div>
-          <input id="v_p_cabys" class="finp" placeholder="13 dígitos numéricos" maxlength="13" required oninput="vUpdateCabysHelper()">
-          <div id="v_p_cabys_helper" style="font-size:10px; color:var(--ink3); margin-top:2px;">Exactamente 13 dígitos numéricos</div>
+          <input id="v_p_cabys" class="finp" placeholder="13 dígitos numéricos" maxlength="13" required
+            oninput="vUpdateCabysHelper()">
+          <div id="v_p_cabys_helper" style="font-size:10px; color:var(--ink3); margin-top:2px;">Exactamente 13 dígitos
+            numéricos</div>
         </div>
         <div class="fc">
           <div class="flbl">Código de Barras</div>
@@ -8977,8 +9185,10 @@
         </div>
       </div>
       <!-- PRECIOS E IMPUESTOS -->
-      <div style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:12px;">
-        <div style="font-size:11px; font-weight:700; color:var(--ink); margin-bottom:8px;">Costos, Precios y Tarifa de IVA</div>
+      <div
+        style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:700; color:var(--ink); margin-bottom:8px;">Costos, Precios y Tarifa de
+          IVA</div>
         <div class="m-grid" style="grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:8px;">
           <div class="fc">
             <div class="flbl">Costo de Compra</div>
@@ -8990,7 +9200,8 @@
           </div>
           <div class="fc">
             <div class="flbl">Precio de Venta (PVP sin IVA) <span style="color:var(--red)">*</span></div>
-            <input id="v_p_pvp" type="number" step="any" min="0" class="finp" value="0" required oninput="vCalcMargen()">
+            <input id="v_p_pvp" type="number" step="any" min="0" class="finp" value="0" required
+              oninput="vCalcMargen()">
           </div>
         </div>
         <div class="m-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px;">
@@ -9000,7 +9211,8 @@
           </div>
           <div class="fc">
             <div class="flbl">Precio Final (con IVA)</div>
-            <input id="v_p_pfinal" type="text" class="finp mono bold" readonly style="background:var(--cream2); color:var(--green);">
+            <input id="v_p_pfinal" type="text" class="finp mono bold" readonly
+              style="background:var(--cream2); color:var(--green);">
           </div>
           <div class="fc">
             <div class="flbl">Precio Mayorista (P2)</div>
@@ -9013,7 +9225,8 @@
         </div>
       </div>
       <!-- INVENTARIO -->
-      <div id="v_p_inv_box" style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:14px;">
+      <div id="v_p_inv_box"
+        style="background:var(--cream); padding:12px; border-radius:8px; border:1px solid var(--cream3); margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <div style="font-size:11px; font-weight:700; color:var(--ink);">Control de Stock de Mercadería</div>
           <label style="font-size:11px; display:flex; align-items:center; gap:6px; cursor:pointer;">
@@ -9036,7 +9249,8 @@
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalProducto').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalProducto').close()">Cancelar</button>
         <button type="submit" class="top-btn prime" id="btn-v-guardar-producto">Guardar Producto</button>
       </div>
     </form>
@@ -9100,7 +9314,8 @@
     </div>
     <div id="v_res_body" style="padding:10px 0;"></div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-      <button type="button" class="top-btn" onclick="document.getElementById('vModalFeResultado').close()">Cerrar</button>
+      <button type="button" class="top-btn"
+        onclick="document.getElementById('vModalFeResultado').close()">Cerrar</button>
     </div>
   </dialog>
 
@@ -9149,10 +9364,12 @@
       </div>
       <div class="fc" style="margin-bottom:14px;">
         <div class="flbl">Motivo / Justificación <span style="color:var(--red)">*</span></div>
-        <input type="text" id="v_kdx_m_motivo" class="finp" placeholder="Ej: Compra local, conteo físico, desecho..." required>
+        <input type="text" id="v_kdx_m_motivo" class="finp" placeholder="Ej: Compra local, conteo físico, desecho..."
+          required>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalKardexMov').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalKardexMov').close()">Cancelar</button>
         <button type="submit" class="top-btn prime">Guardar Movimiento</button>
       </div>
     </form>
@@ -9214,16 +9431,19 @@
 
       <div class="fc" style="margin-bottom:12px;">
         <div class="flbl">Notas y Condiciones Comerciales</div>
-        <textarea id="v_cot_m_notas" class="finp" rows="2" placeholder="Tiempo de entrega, forma de pago, términos de garantía..."></textarea>
+        <textarea id="v_cot_m_notas" class="finp" rows="2"
+          placeholder="Tiempo de entrega, forma de pago, términos de garantía..."></textarea>
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--cream2); padding:10px 14px; border-radius:6px; margin-bottom:14px; border:1px solid var(--border);">
+      <div
+        style="display:flex; justify-content:space-between; align-items:center; background:var(--cream2); padding:10px 14px; border-radius:6px; margin-bottom:14px; border:1px solid var(--border);">
         <span style="font-weight:700; font-size:14px;">Total Cotización:</span>
         <span id="v_cot_tot_display" class="mono bold" style="font-size:18px;">₡0.00</span>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalCotizacion').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalCotizacion').close()">Cancelar</button>
         <button type="submit" class="top-btn prime">Guardar Cotización</button>
       </div>
     </form>
@@ -9288,13 +9508,15 @@
         <input type="text" id="v_ped_m_notas" class="finp" placeholder="Dirección de entrega, horario de recepción...">
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--cream2); padding:10px 14px; border-radius:6px; margin-bottom:14px; border:1px solid var(--border);">
+      <div
+        style="display:flex; justify-content:space-between; align-items:center; background:var(--cream2); padding:10px 14px; border-radius:6px; margin-bottom:14px; border:1px solid var(--border);">
         <span style="font-weight:700; font-size:14px;">Total Pedido:</span>
         <span id="v_ped_tot_display" class="mono bold" style="font-size:18px;">₡0.00</span>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalPedido').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalPedido').close()">Cancelar</button>
         <button type="submit" class="top-btn prime">Guardar Pedido</button>
       </div>
     </form>
@@ -9310,14 +9532,17 @@
       <button type="button" class="top-btn" onclick="document.getElementById('vModalPosCierre').close()">✕</button>
     </div>
     <form id="vPosCierreForm" onsubmit="vSubmitCloseShift(event)">
-      <div id="v_pos_cierre_resumen" style="background:var(--cream2); padding:12px 16px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px; font-size:12.5px;">
+      <div id="v_pos_cierre_resumen"
+        style="background:var(--cream2); padding:12px 16px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px; font-size:12.5px;">
         <!-- Resumen cargado dinámicamente -->
       </div>
       <div class="fc" style="margin-bottom:12px;">
         <div class="flbl">Efectivo Contado Físicamente en Caja <span style="color:var(--red)">*</span></div>
-        <input type="number" step="any" min="0" id="v_pos_cierre_efectivo_real" class="finp mono bold" placeholder="0.00" oninput="vCalcCierreDiferencia()" style="font-size:16px; text-align:right;" required>
+        <input type="number" step="any" min="0" id="v_pos_cierre_efectivo_real" class="finp mono bold"
+          placeholder="0.00" oninput="vCalcCierreDiferencia()" style="font-size:16px; text-align:right;" required>
       </div>
-      <div style="display:flex; justify-content:space-between; margin-bottom:14px; padding:10px 14px; background:#fff; border-radius:6px; border:1px solid var(--border); font-size:14px; font-weight:700;">
+      <div
+        style="display:flex; justify-content:space-between; margin-bottom:14px; padding:10px 14px; background:#fff; border-radius:6px; border:1px solid var(--border); font-size:14px; font-weight:700;">
         <span>Diferencia (Sobrante / Faltante):</span>
         <span id="v_pos_cierre_dif_val" class="mono">₡0.00</span>
       </div>
@@ -9326,8 +9551,10 @@
         <input type="text" id="v_pos_cierre_obs" class="finp" placeholder="Motivo de diferencias, notas del turno...">
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalPosCierre').close()">Cancelar</button>
-        <button type="submit" class="top-btn prime" style="background:var(--red); border-color:var(--red);">🔒 Confirmar y Cerrar Caja</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalPosCierre').close()">Cancelar</button>
+        <button type="submit" class="top-btn prime" style="background:var(--red); border-color:var(--red);">🔒 Confirmar
+          y Cerrar Caja</button>
       </div>
     </form>
   </dialog>
@@ -9345,14 +9572,17 @@
       <input type="hidden" id="v_pos_mov_tipo" value="ingreso">
       <div class="fc" style="margin-bottom:10px;">
         <div class="flbl">Monto (₡) <span style="color:var(--red)">*</span></div>
-        <input type="number" step="any" min="0.01" id="v_pos_mov_monto" class="finp mono bold" style="font-size:16px; text-align:right;" required>
+        <input type="number" step="any" min="0.01" id="v_pos_mov_monto" class="finp mono bold"
+          style="font-size:16px; text-align:right;" required>
       </div>
       <div class="fc" style="margin-bottom:14px;">
         <div class="flbl">Motivo / Concepto <span style="color:var(--red)">*</span></div>
-        <input type="text" id="v_pos_mov_motivo" class="finp" placeholder="Ej: Pago de flete, cambio de monedas, etc." required>
+        <input type="text" id="v_pos_mov_motivo" class="finp" placeholder="Ej: Pago de flete, cambio de monedas, etc."
+          required>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalPosMovimiento').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalPosMovimiento').close()">Cancelar</button>
         <button type="submit" class="top-btn prime">Registrar Movimiento</button>
       </div>
     </form>
@@ -9371,7 +9601,8 @@
     </div>
     <form id="vAbonoCxCForm" onsubmit="vSaveAbonoCxC(event)">
       <input type="hidden" id="v_ar_modal_id">
-      <div style="background:var(--cream2); padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px; font-size:12px;">
+      <div
+        style="background:var(--cream2); padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px; font-size:12px;">
         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
           <span style="color:var(--ink3);">Cliente:</span>
           <span id="v_ar_modal_cliente" class="bold" style="color:var(--ink);"></span>
@@ -9384,7 +9615,8 @@
           <span style="color:var(--ink3);">Monto Original:</span>
           <span id="v_ar_modal_original" class="mono"></span>
         </div>
-        <div style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px dashed var(--border); font-size:13px; font-weight:700;">
+        <div
+          style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px dashed var(--border); font-size:13px; font-weight:700;">
           <span>Saldo Pendiente Actual:</span>
           <span id="v_ar_modal_saldo" class="mono bold" style="color:var(--red);"></span>
         </div>
@@ -9392,7 +9624,8 @@
 
       <div class="fc" style="margin-bottom:12px;">
         <div class="flbl">Monto del Abono (₡) <span style="color:var(--red)">*</span></div>
-        <input type="number" step="any" min="0.01" id="v_ar_abono_monto" class="finp mono bold" style="font-size:16px; text-align:right;" required>
+        <input type="number" step="any" min="0.01" id="v_ar_abono_monto" class="finp mono bold"
+          style="font-size:16px; text-align:right;" required>
       </div>
 
       <div class="m-grid" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
@@ -9411,7 +9644,8 @@
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="top-btn" onclick="document.getElementById('vModalAbonoCxC').close()">Cancelar</button>
+        <button type="button" class="top-btn"
+          onclick="document.getElementById('vModalAbonoCxC').close()">Cancelar</button>
         <button type="submit" class="top-btn prime" id="btn-v-guardar-abono">💳 Registrar Abono y Asiento NIIF</button>
       </div>
     </form>
@@ -9866,7 +10100,7 @@
           try {
             const b = JSON.parse(localStorage.getItem(k) || '{}');
             if (b.reason) reason = b.reason;
-          } catch (e) {}
+          } catch (e) { }
           if (!byReason[reason]) byReason[reason] = [];
           byReason[reason].push(k);
         });
@@ -9916,11 +10150,11 @@
           try {
             const latest = JSON.parse(localStorage.getItem(existingKeys[0]) || '{}');
             if (JSON.stringify(latest.f_clients || []) === JSON.stringify(clients) &&
-                JSON.stringify(latest.data || {}) === JSON.stringify(currentData)) {
+              JSON.stringify(latest.data || {}) === JSON.stringify(currentData)) {
               console.log(`[BACKUP] Contenido idéntico al último respaldo (${existingKeys[0]}), omitiendo creación duplicada.`);
               return existingKeys[0];
             }
-          } catch (e) {}
+          } catch (e) { }
         }
 
         const d = new Date();
@@ -9999,7 +10233,7 @@
       if (!cuentaId) return true;
       try {
         const isHuerfanos = (cuentaId === 'huerfanos' || String(cuentaId).startsWith('huerfanos:'));
-        const targetNamespace = isHuerfanos 
+        const targetNamespace = isHuerfanos
           ? (String(cuentaId).startsWith('huerfanos:') ? cuentaId : ('huerfanos:' + new Date().toISOString().replace(/[:.]/g, '-')))
           : cuentaId;
 
@@ -10109,7 +10343,7 @@
         // Datos en workspace sin dueño asignado: crear respaldo y descarga automática en .json
         const bKey = createLocalBackup('pre_migracion');
         let backupData = {};
-        try { backupData = JSON.parse(localStorage.getItem(bKey) || '{}'); } catch(e){}
+        try { backupData = JSON.parse(localStorage.getItem(bKey) || '{}'); } catch (e) { }
         const dateStr = new Date().toISOString().replace(/[:.]/g, '-');
         triggerJsonDownload(`facturami_respaldo_pre_migracion_${dateStr}.json`, backupData);
 
@@ -10183,7 +10417,7 @@
           const errData = await r.json().catch(() => ({}));
           const bKey = createLocalBackup('push_403_conflict');
           const offenderId = (errData && errData.cliente_id) ? String(errData.cliente_id).trim() : null;
-          
+
           if (offenderId) {
             const allClients = JSON.parse(localStorage.getItem('f_clients') || '[]');
             const offender = allClients.find(c => String(c.id).trim() === offenderId);
@@ -10255,7 +10489,7 @@
                   ['ingresos', 'compras', 'activos', 'pasivos'].forEach(m => {
                     if (d[m] && Array.isArray(d[m].rows)) localModules[m] += d[m].rows.length;
                   });
-                } catch (e) {}
+                } catch (e) { }
               }
             });
 
@@ -18834,7 +19068,7 @@
           const prevCuenta = getCurrentCuentaId();
           const clientsRaw = localStorage.getItem('f_clients');
           const hasActiveData = (clientsRaw !== null && clientsRaw !== '[]') ||
-                                Object.keys(localStorage).some(k => k.startsWith('f_data_'));
+            Object.keys(localStorage).some(k => k.startsWith('f_data_'));
 
           // 1. Si el dueño del espacio de trabajo es la misma cuenta, no restaurar ni preguntar
           if ((activeOwner && activeOwner === newCuenta) || (!activeOwner && prevCuenta === newCuenta && hasActiveData)) {
@@ -19560,7 +19794,7 @@
       } else {
         listContent = keys.map(k => {
           let b = {};
-          try { b = JSON.parse(localStorage.getItem(k) || '{}'); } catch(e){}
+          try { b = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { }
           const numClients = Array.isArray(b.f_clients) ? b.f_clients.length : 0;
           const ts = b.timestamp || k.replace('fm_backup_', '');
           const reason = b.reason || 'manual';
@@ -20443,7 +20677,7 @@
       try {
         // Primero asegurar que el cliente esté sincronizado en SQLite si se acaba de crear en local
         await pushToBackend(true);
-      } catch (e) {}
+      } catch (e) { }
 
       try {
         const resCtx = await fetch(`${window.API_BASE}/api/ventas/context?company_id=${encodeURIComponent(activeClient.id)}`, { headers });
@@ -20998,7 +21232,7 @@
       if (!modal) return;
 
       const clients = JSON.parse(localStorage.getItem('f_clients') || '[]');
-      
+
       // Determinar de forma unívoca el perfil al que pertenece
       let targetClient = null;
       if (targetCompanyId) {
@@ -21107,7 +21341,7 @@
         if (r.ok && r.json && r.json.data) {
           const s = r.json.data.settings || {};
           const p = r.json.data.profile || {};
-          
+
           if (p.actividad_principal) {
             document.getElementById('fm_qh_actividad').value = p.actividad_principal;
           }
@@ -22265,7 +22499,7 @@
 
       const prodOpts = (vProductsCacheForFe && vProductsCacheForFe.length)
         ? '<option value="">-- Manual / Sin asociar --</option>' +
-          vProductsCacheForFe.map(p => `<option value="${p.id}">${vEsc(p.codigo_interno ? `[${p.codigo_interno}] ` : '')}${vEsc(p.nombre)}</option>`).join('')
+        vProductsCacheForFe.map(p => `<option value="${p.id}">${vEsc(p.codigo_interno ? `[${p.codigo_interno}] ` : '')}${vEsc(p.nombre)}</option>`).join('')
         : '<option value="">-- Manual --</option>';
 
       tbody.innerHTML = vFeLines.map((l, i) => `
@@ -22780,8 +23014,8 @@
           </tr></thead>
           <tbody>
             ${items.map(it => {
-              const estCls = it.estado_hacienda === 'aceptado' ? 'badge-g' : (it.estado_hacienda === 'rechazado' ? 'badge-r' : 'badge-y');
-              return `<tr>
+        const estCls = it.estado_hacienda === 'aceptado' ? 'badge-g' : (it.estado_hacienda === 'rechazado' ? 'badge-r' : 'badge-y');
+        return `<tr>
                 <td style="font-size:11.5px; white-space:nowrap;">${vEsc((it.created_at || '').slice(0, 16))}</td>
                 <td><div class="bold" style="font-size:12px;">${vEsc(it.emisor_nombre || 'Proveedor')}</div><div style="font-size:11px; color:var(--ink3);">${vEsc(it.emisor_identificacion)}</div></td>
                 <td class="mono" style="font-size:11.5px;">${vEsc(it.consecutivo_receptor)}</td>
@@ -22790,7 +23024,7 @@
                 <td><span class="badge ${estCls}">${vEsc(it.estado_hacienda)}</span></td>
                 <td style="text-align:right;"><button type="button" class="top-btn" onclick="vSyncMensajeReceptor('${it.id}')" title="Consultar estado en Hacienda" style="padding:3px 7px; font-size:11px;">🔄</button></td>
               </tr>`;
-            }).join('')}
+      }).join('')}
           </tbody>
         </table></div>`;
     }
@@ -23041,8 +23275,8 @@
         const filtered = _ventasInventoryCache.filter(p => {
           if (!q) return true;
           return (p.nombre && p.nombre.toLowerCase().includes(q)) ||
-                 (p.codigo && p.codigo.toLowerCase().includes(q)) ||
-                 (p.codigo_cabys && p.codigo_cabys.includes(q));
+            (p.codigo && p.codigo.toLowerCase().includes(q)) ||
+            (p.codigo_cabys && p.codigo_cabys.includes(q));
         });
         vRenderInventarioValorizacion(filtered);
       }
@@ -23364,8 +23598,8 @@
       const filtered = _ventasCotizacionesCache.filter(c => {
         if (!q) return true;
         return (c.consecutivo && c.consecutivo.toLowerCase().includes(q)) ||
-               (c.cliente_nombre && c.cliente_nombre.toLowerCase().includes(q)) ||
-               (c.cliente_identificacion && c.cliente_identificacion.includes(q));
+          (c.cliente_nombre && c.cliente_nombre.toLowerCase().includes(q)) ||
+          (c.cliente_identificacion && c.cliente_identificacion.includes(q));
       });
       vRenderCotizacionesList(filtered);
     }
@@ -23703,8 +23937,8 @@
       const filtered = _ventasPedidosCache.filter(p => {
         if (!q) return true;
         return (p.consecutivo && p.consecutivo.toLowerCase().includes(q)) ||
-               (p.cliente_nombre && p.cliente_nombre.toLowerCase().includes(q)) ||
-               (p.cliente_identificacion && p.cliente_identificacion.includes(q));
+          (p.cliente_nombre && p.cliente_nombre.toLowerCase().includes(q)) ||
+          (p.cliente_identificacion && p.cliente_identificacion.includes(q));
       });
       vRenderPedidosList(filtered);
     }
@@ -25037,7 +25271,7 @@
         <!-- REPORT NAVIGATION TABS -->
         <div style="display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:16px;">
           <button type="button" class="top-btn ${_activeReportTab === 'd104' ? 'prime' : ''}" id="btn-rep-d104" onclick="vSelectReportTab('d104')">
-            🏛️ Fiscal D-150 (IVA)
+            🏛️ Fiscal D-104 (IVA)
           </button>
           <button type="button" class="top-btn ${_activeReportTab === 'sales' ? 'prime' : ''}" id="btn-rep-sales" onclick="vSelectReportTab('sales')">
             📈 Ventas por Período
@@ -25146,6 +25380,12 @@
 
       const res = data.resumen || {};
       const desglose = data.desglose_por_tarifa || [];
+      const credIva = Number(res.credito_fiscal_iva || 0);
+      const ivaNeto = (res.iva_neto_pagar !== undefined && res.iva_neto_pagar !== null)
+        ? Number(res.iva_neto_pagar)
+        : Number(res.iva_debito_neto_declarar || 0) - credIva;
+      const esSaldoFavor = ivaNeto < 0;
+      const mrCount = Number(res.compras_aceptadas_count || 0);
 
       let html = `
         <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:16px;">
@@ -25164,10 +25404,20 @@
             <div class="mono bold" style="font-size:19px; color:var(--blue); margin-top:4px;">${vFmtMoney(res.ventas_netas)}</div>
             <div style="font-size:11px; color:var(--ink3); margin-top:2px;">Base imponible efectiva</div>
           </div>
-          <div style="background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border); border-left:4px solid var(--green);">
-            <div style="font-size:11px; font-weight:700; color:var(--green); text-transform:uppercase;">IVA Débito Fiscal a Declarar</div>
-            <div class="mono bold" style="font-size:20px; color:var(--green); margin-top:4px;">${vFmtMoney(res.iva_debito_neto_declarar)}</div>
-            <div style="font-size:11px; color:var(--ink3); margin-top:2px;">Monto para D-150 Hacienda</div>
+          <div style="background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border); border-left:4px solid var(--blue);">
+            <div style="font-size:11px; font-weight:700; color:var(--blue); text-transform:uppercase;">IVA Débito Fiscal</div>
+            <div class="mono bold" style="font-size:19px; color:var(--blue); margin-top:4px;">${vFmtMoney(res.iva_debito_neto_declarar)}</div>
+            <div style="font-size:11px; color:var(--ink3); margin-top:2px;">Ventas menos NC</div>
+          </div>
+          <div style="background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border); border-left:4px solid #0d9488;">
+            <div style="font-size:11px; font-weight:700; color:#0d9488; text-transform:uppercase;">IVA Crédito Fiscal (-)</div>
+            <div class="mono bold" style="font-size:19px; color:#0d9488; margin-top:4px;">${vFmtMoney(credIva)}</div>
+            <div style="font-size:11px; color:var(--ink3); margin-top:2px;">${mrCount} compra(s) MR aceptadas</div>
+          </div>
+          <div style="background:var(--cream2); padding:14px; border-radius:8px; border:1px solid var(--border); border-left:4px solid ${esSaldoFavor ? 'var(--green)' : '#d97706'};">
+            <div style="font-size:11px; font-weight:700; color:${esSaldoFavor ? 'var(--green)' : '#b45309'}; text-transform:uppercase;">${esSaldoFavor ? 'Saldo a Favor IVA' : 'IVA Neto a Pagar'}</div>
+            <div class="mono bold" style="font-size:20px; color:${esSaldoFavor ? 'var(--green)' : '#b45309'}; margin-top:4px;">${vFmtMoney(Math.abs(ivaNeto))}</div>
+            <div style="font-size:11px; color:var(--ink3); margin-top:2px;">Declaración D-150 (TRIBU-CR)</div>
           </div>
         </div>
 
@@ -25495,7 +25745,7 @@
       const prevCuenta = getCurrentCuentaId() || activeOwner;
       const clientsRaw = localStorage.getItem('f_clients');
       const hasActiveData = (clientsRaw !== null && clientsRaw !== '[]') ||
-                            Object.keys(localStorage).some(k => k.startsWith('f_data_'));
+        Object.keys(localStorage).some(k => k.startsWith('f_data_'));
 
       if (prevCuenta) {
         createLocalBackup('pre_logout');
@@ -28122,7 +28372,7 @@
             fmMostrarAvisoSeguridad('Captura y grabación de pantalla restringidas por seguridad.');
             return Promise.reject(new DOMException('Display capture is disabled by policy', 'NotAllowedError'));
           };
-        } catch (eMedia) {}
+        } catch (eMedia) { }
       }
 
       // 3. Interceptar PrintScreen y limpiar portapapeles
@@ -28164,7 +28414,7 @@
 
         // Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C / Cmd+Option+I/J/C -> DevTools
         if ((ctrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) ||
-            (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c'))) {
+          (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c'))) {
           e.preventDefault();
           e.stopPropagation();
           fmMostrarAvisoSeguridad('Inspección de código restringida.');

@@ -155,6 +155,106 @@ class TestRejectionAlertAndReceptor(unittest.TestCase):
         self.assertEqual(r_sync.status_code, 200)
         self.assertEqual(r_sync.get_json()['data']['estado_hacienda'], 'aceptado')
 
+    def test_03_poller_sincroniza_mensaje_receptor_pendiente(self):
+        from services import fe_poller_service as poller_service
+
+        r_sub = self.c.post('/api/ventas/receptor/submit', headers=self.headers, json={
+            'company_id': '504470991',
+            'xml_proveedor': SUPPLIER_XML,
+            'mensaje': '1',
+            'condicion_impuesto': '01',
+            'detalle_mensaje': 'Compra pendiente de poller'
+        })
+        self.assertEqual(r_sub.status_code, 200, r_sub.get_json())
+        rec = r_sub.get_json()['data']
+
+        # Simular que quedó en estado 'enviado' esperando respuesta de Hacienda
+        with database.get_db(self.tmp_db) as conn:
+            conn.execute("UPDATE received_documents SET estado_hacienda = 'enviado' WHERE id = ?", (rec['id'],))
+
+        fake_ok = {
+            'estado': 'aceptado',
+            'mensaje': 'Aceptado por Hacienda (poller MR)',
+            'xml_respuesta': '<MensajeHacienda><Mensaje>1</Mensaje></MensajeHacienda>'
+        }
+        with patch('services.fe_receptor_service.check_hacienda_status', return_value=fake_ok):
+            res = poller_service.poll_pending_hacienda_documents(company_id='504470991', db_path=self.tmp_db)
+
+        self.assertEqual(res['mr_consultados'], 1)
+        self.assertEqual(res['mr_aceptados'], 1)
+        self.assertEqual(res['mr_rechazados'], 0)
+
+        with database.get_db(self.tmp_db) as conn:
+            row = conn.execute("SELECT estado_hacienda, hacienda_mensaje FROM received_documents WHERE id = ?", (rec['id'],)).fetchone()
+        self.assertEqual(row['estado_hacienda'], 'aceptado')
+        self.assertIn('poller MR', row['hacienda_mensaje'])
+
+    def test_04_d150_reporte_incluye_credito_fiscal_y_iva_neto(self):
+        from services import ventas_reportes_service as rep_service
+
+        # 1. Emitir una venta gravada al 13% por 100,000 (IVA Débito = 13,000)
+        doc = emission_service.emitir_comprobante('504470991', {
+            'tipo_documento': '01',
+            'customer_nombre': 'Cliente D150',
+            'customer_email': 'd150@test.cr',
+            'condicion_venta': '01',
+            'medio_pago': '01',
+            'lineas': [{
+                'descripcion': 'Servicio Profesional',
+                'cantidad': 1,
+                'precio_unitario': 100000.0,
+                'tarifa_iva_codigo': '08',
+                'codigo_cabys': '8313100000000'
+            }]
+        }, actor='emisor_mr', db_path=self.tmp_db)
+        self.assertAlmostEqual(doc['total_impuestos'], 13000.0, places=2)
+
+        # 2. Insertar 2 Mensajes Receptor en received_documents:
+        #    - Uno ACEPTADO (mensaje '1', estado 'aceptado') con IVA acreditable = 6,500
+        #    - Uno RECHAZADO (mensaje '3', estado 'aceptado') con IVA = 3,000 -> NO debe sumar crédito
+        today_iso = doc['fecha_emision'][:10] + 'T10:00:00-06:00'
+        with database.get_db(self.tmp_db) as conn:
+            conn.execute("""
+                INSERT INTO received_documents (
+                    id, company_id, clave_proveedor, emisor_nombre, emisor_identificacion,
+                    fecha_emision_doc, monto_total_impuesto, total_factura, mensaje,
+                    condicion_impuesto, monto_impuesto_acreditar, monto_gasto_aplicable,
+                    tipo_mr, consecutivo_receptor, estado_hacienda, usuario_creacion
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                'mr_ok_1', '504470991', '50601122600310199988800100001010000000099112345671',
+                'Proveedor A', '3101999888', today_iso, 6500.0, 56500.0, '1',
+                '01', 6500.0, 50000.0, '05', '00100001050000000001', 'aceptado', 'admin'
+            ))
+            conn.execute("""
+                INSERT INTO received_documents (
+                    id, company_id, clave_proveedor, emisor_nombre, emisor_identificacion,
+                    fecha_emision_doc, monto_total_impuesto, total_factura, mensaje,
+                    condicion_impuesto, monto_impuesto_acreditar, monto_gasto_aplicable,
+                    tipo_mr, consecutivo_receptor, estado_hacienda, usuario_creacion
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                'mr_rej_2', '504470991', '50601122600310199988800100001010000000099112345672',
+                'Proveedor B', '3101999889', today_iso, 3000.0, 26000.0, '3',
+                '05', 3000.0, 0.0, '07', '00100001070000000001', 'aceptado', 'admin'
+            ))
+
+        # 3. Consultar reporte D-150 con rango de fecha de hoy
+        day_str = doc['fecha_emision'][:10]
+        rep = rep_service.get_d104_iva_report('504470991', start_date=day_str, end_date=day_str, db_path=self.tmp_db)
+        res = rep['resumen']
+        self.assertAlmostEqual(res['iva_debito_neto_declarar'], 13000.0, places=2)
+        self.assertAlmostEqual(res['credito_fiscal_iva'], 6500.0, places=2)
+        self.assertAlmostEqual(res['gasto_aplicable_compras'], 50000.0, places=2)
+        self.assertEqual(res['compras_aceptadas_count'], 1)
+        self.assertAlmostEqual(res['iva_neto_pagar'], 6500.0, places=2)
+
+        # 4. Verificar CSV contiene las nuevas filas de Crédito Fiscal y D-150
+        csv_text = rep_service.export_report_to_csv('d104', rep)
+        self.assertIn('REPORTE FISCAL D-150', csv_text)
+        self.assertIn('IVA Credito Fiscal Compras MR (-)', csv_text)
+        self.assertIn('IVA Neto a Pagar / Saldo a Favor (D-150)', csv_text)
+
 
 if __name__ == '__main__':
     unittest.main()

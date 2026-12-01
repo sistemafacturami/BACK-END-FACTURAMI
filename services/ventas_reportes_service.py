@@ -13,11 +13,21 @@ from services.fe_catalogos import CONDICIONES_CREDITO
 def _date_clause(field: str, start: Optional[str], end: Optional[str], params: list) -> str:
     clause = ""
     if start:
-        clause += f" AND {field} >= ?"
-        params.append(start.strip() + " 00:00:00" if len(start.strip()) == 10 else start.strip())
+        s = start.strip()
+        if len(s) == 10:
+            clause += f" AND substr({field}, 1, 10) >= ?"
+            params.append(s)
+        else:
+            clause += f" AND {field} >= ?"
+            params.append(s)
     if end:
-        clause += f" AND {field} <= ?"
-        params.append(end.strip() + " 23:59:59" if len(end.strip()) == 10 else end.strip())
+        e = end.strip()
+        if len(e) == 10:
+            clause += f" AND substr({field}, 1, 10) <= ?"
+            params.append(e)
+        else:
+            clause += f" AND {field} <= ?"
+            params.append(e)
     return clause
 
 
@@ -68,6 +78,42 @@ def get_d104_iva_report(company_id: str, start_date: Optional[str] = None, end_d
             params_lines
         ).fetchall()
 
+        # Crédito Fiscal IVA proveniente de Compras Confirmadas (Mensaje Receptor aceptado: 1=Aceptado, 2=Parcial)
+        credito_fiscal_iva = 0.0
+        gasto_aplicable_compras = 0.0
+        total_compras_aceptadas = 0.0
+        compras_aceptadas_count = 0
+        try:
+            params_mr = [cid]
+            mr_date_clause = ""
+            if start_date:
+                mr_date_clause += " AND substr(COALESCE(NULLIF(fecha_emision_doc, ''), created_at), 1, 10) >= ?"
+                params_mr.append(start_date.strip()[:10])
+            if end_date:
+                mr_date_clause += " AND substr(COALESCE(NULLIF(fecha_emision_doc, ''), created_at), 1, 10) <= ?"
+                params_mr.append(end_date.strip()[:10])
+            mr_row = conn.execute(
+                f"""
+                SELECT COUNT(*) AS cnt,
+                       COALESCE(SUM(COALESCE(monto_impuesto_acreditar, 0)), 0) AS credito_iva,
+                       COALESCE(SUM(COALESCE(monto_gasto_aplicable, 0)), 0) AS gasto_aplicable,
+                       COALESCE(SUM(COALESCE(total_factura, 0)), 0) AS total_compras
+                FROM received_documents
+                WHERE company_id = ?
+                  AND estado_hacienda = 'aceptado'
+                  AND mensaje IN ('1', '2')
+                  {mr_date_clause}
+                """,
+                params_mr
+            ).fetchone()
+            if mr_row:
+                compras_aceptadas_count = int(mr_row['cnt'] or 0)
+                credito_fiscal_iva = float(mr_row['credito_iva'] or 0.0)
+                gasto_aplicable_compras = float(mr_row['gasto_aplicable'] or 0.0)
+                total_compras_aceptadas = float(mr_row['total_compras'] or 0.0)
+        except Exception:
+            pass
+
     # Tarifas estándar en Costa Rica
     tarifas = {13.0: {'base': 0.0, 'impuesto': 0.0},
                8.0: {'base': 0.0, 'impuesto': 0.0},
@@ -104,6 +150,7 @@ def get_d104_iva_report(company_id: str, start_date: Optional[str] = None, end_d
 
     total_ventas_netas = total_ventas_brutas - total_devoluciones_nc
     total_iva_neto = total_iva_debito_bruto - total_iva_nc
+    iva_neto_pagar = total_iva_neto - credito_fiscal_iva
 
     desglose_tarifas = []
     for t in sorted(tarifas.keys(), reverse=True):
@@ -126,7 +173,12 @@ def get_d104_iva_report(company_id: str, start_date: Optional[str] = None, end_d
             'ventas_netas': round(total_ventas_netas, 2),
             'iva_debito_bruto': round(total_iva_debito_bruto, 2),
             'iva_nc_reversion': round(total_iva_nc, 2),
-            'iva_debito_neto_declarar': round(total_iva_neto, 2)
+            'iva_debito_neto_declarar': round(total_iva_neto, 2),
+            'compras_aceptadas_count': compras_aceptadas_count,
+            'total_compras_aceptadas': round(total_compras_aceptadas, 2),
+            'credito_fiscal_iva': round(credito_fiscal_iva, 2),
+            'gasto_aplicable_compras': round(gasto_aplicable_compras, 2),
+            'iva_neto_pagar': round(iva_neto_pagar, 2)
         },
         'desglose_por_tarifa': desglose_tarifas
     }
@@ -474,6 +526,9 @@ def export_report_to_csv(report_type: str, data: Dict[str, Any]) -> str:
         writer.writerow(['IVA Debito Bruto', res.get('iva_debito_bruto', 0.0)])
         writer.writerow(['IVA Notas de Credito (-)', res.get('iva_nc_reversion', 0.0)])
         writer.writerow(['IVA Debito Neto a Declarar', res.get('iva_debito_neto_declarar', 0.0)])
+        writer.writerow(['IVA Credito Fiscal Compras MR (-)', res.get('credito_fiscal_iva', 0.0)])
+        writer.writerow(['Gasto Aplicable Compras MR', res.get('gasto_aplicable_compras', 0.0)])
+        writer.writerow(['IVA Neto a Pagar / Saldo a Favor (D-150)', res.get('iva_neto_pagar', res.get('iva_debito_neto_declarar', 0.0))])
         writer.writerow([])
         writer.writerow(['DESGLOSE POR TARIFA'])
         writer.writerow(['Tarifa (%)', 'Descripcion', 'Base Imponible', 'Monto IVA'])
@@ -611,7 +666,10 @@ def export_report_to_pdf_bytes(report_type: str, data: Dict[str, Any]) -> bytes:
                 ('ventas_netas', 'Ventas Netas Totales:'),
                 ('iva_debito_bruto', 'IVA Débito Fiscal Bruto:'),
                 ('iva_nc_reversion', 'IVA Acreditado en Notas de Crédito (-):'),
-                ('iva_debito_neto_declarar', 'TOTAL IVA DÉBITO FISCAL A DECLARAR:')
+                ('iva_debito_neto_declarar', 'TOTAL IVA DÉBITO FISCAL:'),
+                ('credito_fiscal_iva', 'IVA Crédito Fiscal Compras MR (-):'),
+                ('gasto_aplicable_compras', 'Gasto Aplicable en Compras MR:'),
+                ('iva_neto_pagar', 'IVA NETO A PAGAR / SALDO A FAVOR (D-150):')
             ]:
                 p.drawString(50, y, lbl)
                 p.drawRightString(width - 50, y, f"CRC {res.get(k, 0.0):,.2f}")

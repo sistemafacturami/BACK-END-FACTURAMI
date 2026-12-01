@@ -18,6 +18,7 @@ except ImportError:
 
 import db as database
 from services.fe_emission_service import sync_hacienda_status, EmissionError
+from services.fe_receptor_service import sync_received_document_status, ReceptorError
 
 logger = logging.getLogger('facturami.fe_poller')
 
@@ -144,16 +145,129 @@ def poll_pending_hacienda_documents(company_id: str = None, limit: int = 50, db_
                 'mensaje': f"Excepción en polling: {e_unexp}"
             })
 
-    if consultados > 0:
+    mr_res = poll_pending_received_documents(company_id=company_id, limit=limit, db_path=db_path)
+
+    if consultados > 0 or mr_res['consultados'] > 0:
         try:
             with database.get_db(db_path) as conn:
                 database.insert_audit_log(
                     conn, 'ventas_hacienda_poller_batch', 'system_poller', 'batch',
                     company_id or 'all_companies',
-                    {'consultados': consultados, 'aceptados': aceptados, 'rechazados': rechazados, 'errores': errores}
+                    {
+                        'consultados': consultados,
+                        'aceptados': aceptados,
+                        'rechazados': rechazados,
+                        'errores': errores,
+                        'mr_consultados': mr_res['consultados'],
+                        'mr_aceptados': mr_res['aceptados'],
+                        'mr_rechazados': mr_res['rechazados'],
+                        'mr_errores': mr_res['errores'],
+                    }
                 )
         except Exception:
             pass
+
+    return {
+        'consultados': consultados,
+        'aceptados': aceptados,
+        'rechazados': rechazados,
+        'pendientes': pendientes,
+        'errores': errores,
+        'detalles': detalles,
+        'mr_consultados': mr_res['consultados'],
+        'mr_aceptados': mr_res['aceptados'],
+        'mr_rechazados': mr_res['rechazados'],
+        'mr_pendientes': mr_res['pendientes'],
+        'mr_errores': mr_res['errores'],
+        'mr_detalles': mr_res['detalles'],
+    }
+
+
+def poll_pending_received_documents(company_id: str = None, limit: int = 50, db_path=None) -> dict:
+    """
+    Busca confirmaciones de compra (Mensaje Receptor en received_documents) en estados pendientes
+    ('enviado', 'recibido_hacienda', 'en_proceso', 'procesando') y consulta su estado oficial ante Hacienda.
+    """
+    limit = max(1, min(int(limit or 50), 100))
+    where = ["estado_hacienda IN ('enviado', 'recibido_hacienda', 'en_proceso', 'procesando')"]
+    params = []
+
+    if company_id:
+        where.append("company_id = ?")
+        params.append(str(company_id).strip())
+
+    params.append(limit)
+    sql = f"""
+        SELECT id, company_id, consecutivo_receptor, clave_proveedor, estado_hacienda
+        FROM received_documents
+        WHERE {' AND '.join(where)}
+        ORDER BY created_at ASC
+        LIMIT ?
+    """
+
+    try:
+        with database.get_db(db_path) as conn:
+            rows = conn.execute(sql, params).fetchall()
+    except Exception:
+        return {
+            'consultados': 0,
+            'aceptados': 0,
+            'rechazados': 0,
+            'pendientes': 0,
+            'errores': 0,
+            'detalles': []
+        }
+
+    consultados = 0
+    aceptados = 0
+    rechazados = 0
+    pendientes = 0
+    errores = 0
+    detalles = []
+
+    for r in rows:
+        rid = r['id']
+        cid = r['company_id']
+        consec_mr = r['consecutivo_receptor']
+        consultados += 1
+
+        try:
+            rec_act = sync_received_document_status(cid, rid, actor='hacienda_poller', db_path=db_path)
+            nuevo_est = rec_act.get('estado_hacienda')
+            msg = rec_act.get('hacienda_mensaje', '')
+
+            if nuevo_est == 'aceptado':
+                aceptados += 1
+            elif nuevo_est == 'rechazado':
+                rechazados += 1
+            else:
+                pendientes += 1
+
+            detalles.append({
+                'id': rid,
+                'company_id': cid,
+                'consecutivo_receptor': consec_mr,
+                'estado': nuevo_est,
+                'mensaje': msg
+            })
+        except ReceptorError as e:
+            errores += 1
+            detalles.append({
+                'id': rid,
+                'company_id': cid,
+                'consecutivo_receptor': consec_mr,
+                'estado': 'error',
+                'mensaje': str(e)
+            })
+        except Exception as e_unexp:
+            errores += 1
+            detalles.append({
+                'id': rid,
+                'company_id': cid,
+                'consecutivo_receptor': consec_mr,
+                'estado': 'error',
+                'mensaje': f"Excepción en polling MR: {e_unexp}"
+            })
 
     return {
         'consultados': consultados,
@@ -171,10 +285,12 @@ def _poller_worker_loop(interval_seconds: int = 60, db_path=None):
     while not _poller_stop_event.is_set():
         try:
             res = poll_pending_hacienda_documents(limit=50, db_path=db_path)
-            if res['consultados'] > 0:
+            if res['consultados'] > 0 or res.get('mr_consultados', 0) > 0:
                 logger.info(
                     f"[HACIENDA POLLER] Comprobantes procesados: {res['consultados']} "
-                    f"(Aceptados: {res['aceptados']}, Rechazados: {res['rechazados']}, Pendientes: {res['pendientes']})"
+                    f"(Aceptados: {res['aceptados']}, Rechazados: {res['rechazados']}, Pendientes: {res['pendientes']}) | "
+                    f"MR procesados: {res.get('mr_consultados', 0)} "
+                    f"(Aceptados: {res.get('mr_aceptados', 0)}, Rechazados: {res.get('mr_rechazados', 0)})"
                 )
         except Exception as e:
             logger.warning(f"[HACIENDA POLLER] Error en ciclo de sincronización: {e}")
