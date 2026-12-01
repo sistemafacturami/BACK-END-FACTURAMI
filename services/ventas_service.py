@@ -508,6 +508,38 @@ CREATE INDEX IF NOT EXISTS idx_pos_shifts_company ON pos_shifts(company_id, esta
 CREATE INDEX IF NOT EXISTS idx_pos_movements_shift ON pos_movements(shift_id);
 CREATE INDEX IF NOT EXISTS idx_asientos_cliente ON asientos(cliente_id, fecha_contable);
 CREATE INDEX IF NOT EXISTS idx_asiento_lineas_asiento ON asiento_lineas(asiento_id);
+
+-- Comprobantes Recibidos de Proveedores y Mensajes Receptor (05/06/07 v4.4)
+CREATE TABLE IF NOT EXISTS received_documents (
+    id                      TEXT PRIMARY KEY,
+    company_id              TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    clave_proveedor         TEXT NOT NULL,
+    consecutivo_proveedor   TEXT DEFAULT '',
+    emisor_nombre           TEXT DEFAULT '',
+    emisor_tipo_id          TEXT DEFAULT '02',
+    emisor_identificacion   TEXT NOT NULL,
+    fecha_emision_doc       TEXT NOT NULL,
+    moneda                  TEXT DEFAULT 'CRC',
+    monto_total_impuesto    REAL DEFAULT 0.0,
+    total_factura           REAL NOT NULL DEFAULT 0.0,
+    mensaje                 TEXT NOT NULL CHECK(mensaje IN ('1','2','3')),
+    detalle_mensaje         TEXT DEFAULT '',
+    condicion_impuesto      TEXT DEFAULT '01',
+    monto_impuesto_acreditar REAL DEFAULT 0.0,
+    monto_gasto_aplicable   REAL DEFAULT 0.0,
+    tipo_mr                 TEXT NOT NULL CHECK(tipo_mr IN ('05','06','07')),
+    consecutivo_receptor    TEXT NOT NULL,
+    estado_hacienda         TEXT DEFAULT 'generado',
+    hacienda_mensaje        TEXT DEFAULT '',
+    xml_mr_firmado          TEXT DEFAULT '',
+    xml_respuesta_hacienda  TEXT DEFAULT '',
+    usuario_creacion        TEXT DEFAULT '',
+    created_at              TEXT DEFAULT (datetime('now','localtime')),
+    updated_at              TEXT DEFAULT (datetime('now','localtime')),
+    UNIQUE(company_id, consecutivo_receptor)
+);
+CREATE INDEX IF NOT EXISTS idx_received_docs_company ON received_documents(company_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_received_docs_clave ON received_documents(company_id, clave_proveedor);
 """
 
 DEFAULT_CR_TAX_RATES = [
@@ -575,6 +607,12 @@ def init_ventas_schema(db_path=None):
         cols_pos_mov = {r['name'] for r in conn.execute("PRAGMA table_info(pos_movements)").fetchall()}
         if 'asiento_id' not in cols_pos_mov:
             conn.execute("ALTER TABLE pos_movements ADD COLUMN asiento_id TEXT DEFAULT ''")
+
+        # Migración incremental: consecutivos de Mensaje Receptor (05, 06, 07) en company_terminals
+        cols_term = {r['name'] for r in conn.execute("PRAGMA table_info(company_terminals)").fetchall()}
+        for col in ('consec_mr_aceptado', 'consec_mr_parcial', 'consec_mr_rechazado'):
+            if col not in cols_term:
+                conn.execute(f"ALTER TABLE company_terminals ADD COLUMN {col} INTEGER DEFAULT 0")
         for codigo, desc, pct in DEFAULT_CR_TAX_RATES:
             conn.execute(
                 "INSERT OR IGNORE INTO tax_rates (codigo, descripcion, porcentaje, activo) VALUES (?, ?, ?, 1)",

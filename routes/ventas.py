@@ -23,6 +23,7 @@ import services.ventas_gestion_service as gestion_service
 import services.ventas_contabilidad_service as contabilidad_ventas_service
 import services.ventas_reportes_service as reportes_service
 import services.fe_mail_service as mail_service
+import services.fe_receptor_service as receptor_service
 import services.secret_store as secret_store
 import db as database
 
@@ -1462,6 +1463,82 @@ def export_report():
         )
     else:
         return error("Formato de exportación no soportado (use csv o pdf)", 400)
+
+
+# ── Confirmación de Compras: Mensaje Receptor v4.4 (05 / 06 / 07) ─────────
+
+@ventas_bp.route('/api/ventas/receptor/parse', methods=['POST'])
+@auth_required
+@handle_errors
+def receptor_parse_xml():
+    """Parsea el XML de una factura recibida de un proveedor para previsualizar antes de confirmar."""
+    body = _body()
+    company_id = _company_id_from(body)
+    if not company_id:
+        return error("Se requiere company_id", 400)
+    _role, denied = require_company_permission(company_id, 'docs.view')
+    if denied:
+        return denied
+    try:
+        parsed = receptor_service.parse_supplier_xml(body.get('xml_proveedor'))
+    except receptor_service.ReceptorError as e:
+        return error(str(e), 400)
+    return success({'data': parsed})
+
+
+@ventas_bp.route('/api/ventas/receptor/submit', methods=['POST'])
+@auth_required
+@handle_errors
+def receptor_submit():
+    """Emite y envía a Hacienda un Mensaje Receptor (05=Aceptado, 06=Parcial, 07=Rechazado)."""
+    body = _body()
+    company_id = _company_id_from(body)
+    if not company_id:
+        return error("Se requiere company_id", 400)
+    _role, denied = require_company_permission(company_id, 'sales.create')
+    if denied:
+        return denied
+    ventas_service.get_or_init_company_context(company_id)
+    try:
+        rec = receptor_service.emitir_mensaje_receptor(company_id, body, get_jwt_identity() or '')
+    except receptor_service.ReceptorError as e:
+        return error(str(e), 400)
+    return success({'data': rec}, message=f"Mensaje Receptor {rec.get('consecutivo_receptor', '')} procesado")
+
+
+@ventas_bp.route('/api/ventas/receptor', methods=['GET'])
+@auth_required
+@handle_errors
+def receptor_list():
+    """Lista las confirmaciones de compras (Mensajes Receptor) emitidas por la empresa."""
+    company_id = _company_id_from(request.args)
+    if not company_id:
+        return error("Se requiere el parámetro company_id", 400)
+    _role, denied = require_company_permission(company_id, 'docs.view')
+    if denied:
+        return denied
+    items = receptor_service.list_received_documents(company_id, limit=request.args.get('limit', 50))
+    return success({'data': items})
+
+
+@ventas_bp.route('/api/ventas/receptor/<rec_id>/sync-hacienda', methods=['POST'])
+@auth_required
+@handle_errors
+def receptor_sync_hacienda(rec_id):
+    """Consulta ante Hacienda el estado de validación de un Mensaje Receptor."""
+    body = _body()
+    company_id = _company_id_from(body) or _company_id_from(request.args)
+    if not company_id:
+        return error("Se requiere company_id", 400)
+    _role, denied = require_company_permission(company_id, 'docs.view')
+    if denied:
+        return denied
+    try:
+        rec = receptor_service.sync_received_document_status(company_id, rec_id, get_jwt_identity() or '')
+    except receptor_service.ReceptorError as e:
+        return error(str(e), 400)
+    return success({'data': rec}, message=f"Estado actualizado: {rec.get('estado_hacienda')}")
+
 
 
 

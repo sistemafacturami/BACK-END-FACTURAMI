@@ -602,7 +602,8 @@ def sync_hacienda_status(company_id: str, document_id: str, actor: str, db_path=
             pass
 
     status_resp = check_hacienda_status(ambiente, token, clave)
-    nuevo_estado = status_resp.get('estado') or doc['estado_comprobante']
+    estado_previo = doc.get('estado_comprobante')
+    nuevo_estado = status_resp.get('estado') or estado_previo
     xml_resp = status_resp.get('xml_respuesta') or doc.get('xml_respuesta_hacienda', '')
     mensaje = status_resp.get('mensaje') or doc.get('hacienda_mensaje', '')
 
@@ -635,6 +636,17 @@ def sync_hacienda_status(company_id: str, document_id: str, actor: str, db_path=
                 doc_actualizado = get_document(company_id, document_id, db_path=db_path)
         except Exception as e_mail:
             print(f"[VENTAS] Aviso enviando correo post-aceptación para {document_id}: {e_mail}")
+
+    # Si Hacienda acaba de rechazar el comprobante, alertar de inmediato al emisor por correo
+    elif nuevo_estado == 'rechazado' and estado_previo != 'rechazado':
+        try:
+            from services.fe_mail_service import send_rejection_alert_email
+            send_rejection_alert_email(company_id, doc_actualizado, db_path=db_path)
+        except Exception as e_alert:
+            print(f"[VENTAS] Aviso enviando alerta de rechazo para {document_id}: {e_alert}")
+
+    return doc_actualizado
+
 
     return doc_actualizado
 

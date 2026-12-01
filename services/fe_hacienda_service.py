@@ -62,7 +62,8 @@ def get_hacienda_token(ambiente: str, username: str, password: str, timeout: int
 def send_to_hacienda(ambiente: str, token: str, clave: str, fecha_emision: str,
                      emisor_tipo: str, emisor_id: str,
                      receptor_tipo: str = None, receptor_id: str = None,
-                     xml_firmado: str = None, timeout: int = 20) -> dict:
+                     xml_firmado: str = None, timeout: int = 20,
+                     consecutivo_receptor: str = None) -> dict:
     """
     Envía un comprobante electrónico firmado al API de recepción de Hacienda.
     Hacienda responde HTTP 202 Accepted.
@@ -95,6 +96,9 @@ def send_to_hacienda(ambiente: str, token: str, clave: str, fecha_emision: str,
             'tipoIdentificacion': receptor_tipo or '01',
             'numeroIdentificacion': receptor_id
         }
+
+    if consecutivo_receptor:
+        payload['consecutivoReceptor'] = consecutivo_receptor
 
     headers = {
         'Authorization': f"Bearer {token}",

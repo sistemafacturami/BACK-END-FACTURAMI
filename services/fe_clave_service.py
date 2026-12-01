@@ -15,6 +15,9 @@ TIPOS_COMPROBANTE = {
     '02': 'Nota de Débito Electrónica',
     '03': 'Nota de Crédito Electrónica',
     '04': 'Tiquete Electrónico',
+    '05': 'Confirmación de Aceptación (Mensaje Receptor)',
+    '06': 'Confirmación de Aceptación Parcial (Mensaje Receptor)',
+    '07': 'Confirmación de Rechazo (Mensaje Receptor)',
     '08': 'Factura Electrónica de Exportación',
     '09': 'Factura Electrónica de Compra',
 }

@@ -8152,6 +8152,7 @@
               <button type="button" class="top-btn" id="btn-fe-nav-nota_credito" onclick="vOpenFacturacionSub('nota_credito')">Nota de Crédito (03)</button>
               <button type="button" class="top-btn" id="btn-fe-nav-nota_debito" onclick="vOpenFacturacionSub('nota_debito')">Nota de Débito (02)</button>
               <button type="button" class="top-btn" id="btn-fe-nav-historial" onclick="vOpenFacturacionSub('historial')">📋 Historial</button>
+              <button type="button" class="top-btn" id="btn-fe-nav-receptor" onclick="vOpenFacturacionSub('receptor')">📥 Confirmar Compras (MR)</button>
               <button type="button" class="top-btn" id="btn-fe-retry-queue" onclick="vRetryHaciendaQueue()" title="Reintentar comprobantes pendientes o en contingencia">🔄 Reintentar Cola</button>
               <button type="button" class="top-btn" id="btn-fe-poll-pending" onclick="vPollPendingHacienda()" title="Consultar estado de todos los comprobantes en proceso ante Hacienda">⚡ Sincronizar Hacienda</button>
             </div>
@@ -8350,6 +8351,69 @@
 
             <div id="v-fe-history-content">
               <div style="padding:24px; text-align:center; color:var(--ink3);">Cargando comprobantes...</div>
+            </div>
+          </div>
+
+          <!-- PANEL 3: CONFIRMACIÓN DE COMPRAS (MENSAJE RECEPTOR v4.4: 05 / 06 / 07) -->
+          <div id="v-fe-receptor-panel" style="display:none;">
+            <div style="background:var(--cream2); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px;">
+              <div style="font-size:13px; font-weight:700; color:var(--ink); margin-bottom:6px;">📥 Cargar XML de Factura de Proveedor</div>
+              <div style="font-size:11.5px; color:var(--ink3); margin-bottom:12px;">
+                Sube el archivo <code>.xml</code> enviado por tu proveedor para aceptar o rechazar el gasto ante Hacienda y respaldar el crédito fiscal del IVA.
+              </div>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+                <input type="file" id="v_mr_file_input" accept=".xml,text/xml,application/xml" onchange="vOnMrXmlFileSelected(this)" class="finp" style="max-width:360px;">
+                <span id="v_mr_parse_status" style="font-size:12px; color:var(--ink3);"></span>
+              </div>
+
+              <div id="v_mr_preview_box" style="display:none; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:14px;">
+                <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; font-size:12px;">
+                  <div><span style="color:var(--ink3);">Proveedor:</span><div id="v_mr_emisor_nom" class="bold"></div></div>
+                  <div><span style="color:var(--ink3);">Cédula Emisor:</span><div id="v_mr_emisor_id" class="mono bold"></div></div>
+                  <div><span style="color:var(--ink3);">IVA Total:</span><div id="v_mr_impuesto" class="mono bold"></div></div>
+                  <div><span style="color:var(--ink3);">Total Factura:</span><div id="v_mr_total" class="mono bold" style="color:var(--green);"></div></div>
+                </div>
+                <div style="margin-top:8px; font-size:11px; color:var(--ink3); word-break:break-all;">
+                  Clave: <span id="v_mr_clave" class="mono"></span>
+                </div>
+              </div>
+
+              <div class="m-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
+                <div class="fc">
+                  <div class="flbl">Decisión (Mensaje Receptor)</div>
+                  <select id="v_mr_mensaje" class="finp">
+                    <option value="1" selected>1 - Aceptado (Tipo 05)</option>
+                    <option value="2">2 - Aceptado Parcialmente (Tipo 06)</option>
+                    <option value="3">3 - Rechazado (Tipo 07)</option>
+                  </select>
+                </div>
+                <div class="fc">
+                  <div class="flbl">Condición de Impuesto (IVA)</div>
+                  <select id="v_mr_cond_imp" class="finp">
+                    <option value="01" selected>01 - Genera crédito IVA</option>
+                    <option value="02">02 - Genera crédito parcial IVA</option>
+                    <option value="03">03 - Bienes de capital</option>
+                    <option value="04">04 - Gasto corriente no genera crédito</option>
+                    <option value="05">05 - Proporcionalidad</option>
+                  </select>
+                </div>
+                <div class="fc">
+                  <div class="flbl">Detalle / Motivo</div>
+                  <input type="text" id="v_mr_detalle" class="finp" placeholder="Aceptado conforme" value="Aceptado conforme">
+                </div>
+              </div>
+
+              <button type="button" id="btn-v-mr-submit" class="top-btn prime" onclick="vSubmitMensajeReceptor()">
+                Enviar Confirmación a Hacienda
+              </button>
+            </div>
+
+            <div class="sh" style="margin-bottom:8px;">
+              <div class="sh-t" style="font-size:14px;">Historial de Compras Confirmadas (Mensajes Receptor)</div>
+              <button type="button" class="top-btn" onclick="vLoadReceptorList()">↻ Refrescar</button>
+            </div>
+            <div id="v-mr-history-content">
+              <div style="padding:20px; text-align:center; color:var(--ink3);">Cargando confirmaciones...</div>
             </div>
           </div>
         </div>
@@ -20232,7 +20296,7 @@
       if (sub) sub.style.display = 'flex';
       vGo('v-facturacion', feBtn);
 
-      const navBtns = ['nueva_factura', 'nuevo_tiquete', 'nota_credito', 'nota_debito', 'historial'];
+      const navBtns = ['nueva_factura', 'nuevo_tiquete', 'nota_credito', 'nota_debito', 'historial', 'receptor'];
       navBtns.forEach(b => {
         const el = document.getElementById('btn-fe-nav-' + b);
         if (el) {
@@ -20243,18 +20307,30 @@
 
       const formPanel = document.getElementById('v-fe-form-panel');
       const histPanel = document.getElementById('v-fe-history-panel');
+      const recPanel = document.getElementById('v-fe-receptor-panel');
       const secTitle = document.getElementById('v-fe-sec-title');
 
       if (subType === 'historial') {
         if (secTitle) secTitle.textContent = 'Historial y Consulta de Comprobantes Electrónicos';
         if (formPanel) formPanel.style.display = 'none';
         if (histPanel) histPanel.style.display = 'block';
+        if (recPanel) recPanel.style.display = 'none';
         vLoadFeDocuments();
+        return;
+      }
+
+      if (subType === 'receptor') {
+        if (secTitle) secTitle.textContent = 'Confirmación de Compras — Mensaje Receptor v4.4 (05 / 06 / 07)';
+        if (formPanel) formPanel.style.display = 'none';
+        if (histPanel) histPanel.style.display = 'none';
+        if (recPanel) recPanel.style.display = 'block';
+        vLoadReceptorList();
         return;
       }
 
       if (formPanel) formPanel.style.display = 'block';
       if (histPanel) histPanel.style.display = 'none';
+      if (recPanel) recPanel.style.display = 'none';
 
       const typeMap = {
         'nueva_factura': { code: '01', title: 'Nueva Factura Electrónica (Código 01)', ref: false },
@@ -22603,6 +22679,135 @@
 
       html += `</tbody></table></div>`;
       box.innerHTML = html;
+    }
+
+    // ── Confirmación de Compras: Mensaje Receptor v4.4 (05 / 06 / 07) ──
+    let _vMrXmlContent = '';
+    let _vMrParsed = null;
+
+    async function vOnMrXmlFileSelected(inp) {
+      const statusEl = document.getElementById('v_mr_parse_status');
+      const preview = document.getElementById('v_mr_preview_box');
+      _vMrXmlContent = '';
+      _vMrParsed = null;
+      if (preview) preview.style.display = 'none';
+
+      const file = inp && inp.files && inp.files[0];
+      if (!file || !activeClient) return;
+      if (statusEl) statusEl.textContent = '⏳ Leyendo XML del proveedor...';
+
+      try {
+        const text = await file.text();
+        const r = await vApi('/api/ventas/receptor/parse', {
+          method: 'POST',
+          body: JSON.stringify({ company_id: activeClient.id, xml_proveedor: text })
+        });
+        if (!r.ok) {
+          if (statusEl) statusEl.textContent = '❌ ' + vErrMsg(r.json, 'No se pudo leer el XML');
+          return;
+        }
+        _vMrXmlContent = text;
+        _vMrParsed = r.json.data || {};
+        if (statusEl) statusEl.textContent = '✅ XML válido cargado';
+        const setT = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setT('v_mr_emisor_nom', _vMrParsed.emisor_nombre || '—');
+        setT('v_mr_emisor_id', _vMrParsed.emisor_identificacion || '—');
+        setT('v_mr_impuesto', `${_vMrParsed.moneda || 'CRC'} ${Number(_vMrParsed.monto_total_impuesto || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}`);
+        setT('v_mr_total', `${_vMrParsed.moneda || 'CRC'} ${Number(_vMrParsed.total_factura || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}`);
+        setT('v_mr_clave', _vMrParsed.clave || '—');
+        if (preview) preview.style.display = 'block';
+      } catch (e) {
+        if (statusEl) statusEl.textContent = '❌ Error leyendo archivo XML';
+      }
+    }
+
+    async function vSubmitMensajeReceptor() {
+      if (!activeClient) return;
+      if (!_vMrXmlContent || !_vMrParsed) {
+        return showToast('⚠️ Primero selecciona el archivo .xml de la factura del proveedor');
+      }
+      const btn = document.getElementById('btn-v-mr-submit');
+      if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+      try {
+        const payload = {
+          company_id: activeClient.id,
+          xml_proveedor: _vMrXmlContent,
+          mensaje: document.getElementById('v_mr_mensaje')?.value || '1',
+          condicion_impuesto: document.getElementById('v_mr_cond_imp')?.value || '01',
+          detalle_mensaje: (document.getElementById('v_mr_detalle')?.value || '').trim()
+        };
+        const r = await vApi('/api/ventas/receptor/submit', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        if (!r.ok) {
+          return showToast('❌ ' + vErrMsg(r.json, 'No se pudo enviar el Mensaje Receptor'));
+        }
+        showToast(`✅ ${r.json?.message || 'Mensaje Receptor enviado a Hacienda'}`);
+        _vMrXmlContent = '';
+        _vMrParsed = null;
+        const inp = document.getElementById('v_mr_file_input');
+        if (inp) inp.value = '';
+        const preview = document.getElementById('v_mr_preview_box');
+        if (preview) preview.style.display = 'none';
+        const statusEl = document.getElementById('v_mr_parse_status');
+        if (statusEl) statusEl.textContent = '';
+        vLoadReceptorList();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar Confirmación a Hacienda'; }
+      }
+    }
+
+    async function vLoadReceptorList() {
+      if (!activeClient) return;
+      const box = document.getElementById('v-mr-history-content');
+      if (!box) return;
+      const r = await vApi(`/api/ventas/receptor?company_id=${encodeURIComponent(activeClient.id)}`);
+      if (!r.ok) {
+        box.innerHTML = `<div style="padding:16px; color:var(--red);">${vEsc(vErrMsg(r.json, 'Error cargando confirmaciones'))}</div>`;
+        return;
+      }
+      const items = r.json.data || [];
+      if (!items.length) {
+        box.innerHTML = `<div style="padding:20px; text-align:center; color:var(--ink3); font-size:12.5px;">Aún no has confirmado facturas de compra.</div>`;
+        return;
+      }
+      const msgMap = { '1': '05 - Aceptado', '2': '06 - Parcial', '3': '07 - Rechazado' };
+      box.innerHTML = `
+        <div class="tw"><table>
+          <thead><tr>
+            <th>Fecha</th><th>Proveedor</th><th>Consecutivo MR</th><th>Decisión</th><th style="text-align:right;">Total</th><th>Estado Hacienda</th><th style="text-align:right;">Acción</th>
+          </tr></thead>
+          <tbody>
+            ${items.map(it => {
+              const estCls = it.estado_hacienda === 'aceptado' ? 'badge-g' : (it.estado_hacienda === 'rechazado' ? 'badge-r' : 'badge-y');
+              return `<tr>
+                <td style="font-size:11.5px; white-space:nowrap;">${vEsc((it.created_at || '').slice(0, 16))}</td>
+                <td><div class="bold" style="font-size:12px;">${vEsc(it.emisor_nombre || 'Proveedor')}</div><div style="font-size:11px; color:var(--ink3);">${vEsc(it.emisor_identificacion)}</div></td>
+                <td class="mono" style="font-size:11.5px;">${vEsc(it.consecutivo_receptor)}</td>
+                <td><span class="badge badge-b">${vEsc(msgMap[it.mensaje] || it.tipo_mr)}</span></td>
+                <td class="mono bold" style="text-align:right; white-space:nowrap;">${vEsc(it.moneda)} ${Number(it.total_factura || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
+                <td><span class="badge ${estCls}">${vEsc(it.estado_hacienda)}</span></td>
+                <td style="text-align:right;"><button type="button" class="top-btn" onclick="vSyncMensajeReceptor('${it.id}')" title="Consultar estado en Hacienda" style="padding:3px 7px; font-size:11px;">🔄</button></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>`;
+    }
+
+    async function vSyncMensajeReceptor(recId) {
+      if (!activeClient) return;
+      showToast('⏳ Consultando estado del Mensaje Receptor en Hacienda...');
+      const r = await vApi(`/api/ventas/receptor/${encodeURIComponent(recId)}/sync-hacienda`, {
+        method: 'POST',
+        body: JSON.stringify({ company_id: activeClient.id })
+      });
+      if (r.ok) {
+        showToast(`✅ ${r.json?.message || 'Estado actualizado'}`);
+        vLoadReceptorList();
+      } else {
+        showToast('❌ ' + vErrMsg(r.json, 'No se pudo consultar en Hacienda'));
+      }
     }
 
     async function vSendEmailDoc(docId, currentEmail) {

@@ -517,3 +517,71 @@ def send_transactional_email(to_email: str, subject: str, text_body: str, html_b
             raise MailError(f"Error enviando correo del sistema: {e}")
 
     return {'ok': True, 'destinatario': dest, 'simulado': simulated}
+
+
+def send_rejection_alert_email(company_id: str, doc: dict, db_path=None) -> dict:
+    """
+    Envía una alerta inmediata por correo al emisor cuando el Ministerio de Hacienda
+    devuelve estado 'rechazado' para un comprobante electrónico.
+    """
+    cid = str(company_id or '').strip()
+    if not cid or not isinstance(doc, dict):
+        return {'ok': False, 'motivo': 'Datos incompletos'}
+
+    with database.get_db(db_path) as conn:
+        emisor_row = conn.execute("SELECT * FROM clientes WHERE id = ?", (cid,)).fetchone()
+        fe_row = conn.execute("SELECT * FROM company_fe_settings WHERE company_id = ?", (cid,)).fetchone()
+        emisor = {**(dict(emisor_row) if emisor_row else {}), **(dict(fe_row) if fe_row else {})}
+
+    dest = str(
+        emisor.get('email')
+        or emisor.get('correo_envio_comprobantes')
+        or emisor.get('smtp_user')
+        or ''
+    ).strip()
+    if not dest or not EMAIL_RE.match(dest):
+        return {'ok': False, 'motivo': 'Emisor sin correo válido para alertas'}
+
+    consecutivo = doc.get('consecutivo') or doc.get('id') or ''
+    clave = doc.get('clave_numerica') or ''
+    tipo_nom = TIPOS_COMPROBANTE.get(doc.get('tipo_documento', '01'), 'Comprobante Electrónico')
+    receptor = doc.get('customer_nombre') or 'Consumidor Final'
+    total = _fmt_currency(doc.get('total_comprobante'), doc.get('moneda', 'CRC'))
+    motivo = str(doc.get('hacienda_mensaje') or 'Rechazado por el Ministerio de Hacienda').strip()
+    emisor_nom = emisor.get('nombre_comercial') or emisor.get('razon_social') or emisor.get('nombre') or cid
+
+    asunto = f"⚠️ ALERTA HACIENDA: {tipo_nom} #{consecutivo} RECHAZADO"
+    texto = (
+        f"ALERTA DE RECHAZO EN HACIENDA - {emisor_nom}\n\n"
+        f"El Ministerio de Hacienda rechazó el siguiente comprobante:\n"
+        f"- Documento: {tipo_nom}\n"
+        f"- Consecutivo: {consecutivo}\n"
+        f"- Clave Numérica: {clave}\n"
+        f"- Cliente Receptor: {receptor}\n"
+        f"- Monto Total: {total}\n"
+        f"- Motivo reportado por Hacienda: {motivo}\n\n"
+        f"Importante: Este comprobante NO fue enviado al cliente. Corrija el error y emita un nuevo comprobante."
+    )
+    html = (
+        f"<div style='font-family:Segoe UI,Arial,sans-serif;max-width:580px;margin:auto;padding:24px;"
+        f"background:#fff;border:1px solid #fecaca;border-radius:12px;color:#0f172a;'>"
+        f"<div style='background:#b91c1c;color:#fff;padding:16px 20px;border-radius:8px;margin-bottom:18px;'>"
+        f"<h2 style='margin:0;font-size:18px;'>⚠️ Comprobante Rechazado por Hacienda</h2>"
+        f"<div style='font-size:12px;opacity:0.9;margin-top:4px;'>{emisor_nom}</div></div>"
+        f"<p style='font-size:14px;color:#334155;'>El comprobante <strong>{tipo_nom} #{consecutivo}</strong> "
+        f"emitido a <strong>{receptor}</strong> por <strong>{total}</strong> fue <strong>RECHAZADO</strong>.</p>"
+        f"<div style='background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 14px;"
+        f"margin:14px 0;color:#991b1b;font-size:13px;'><strong>Motivo de Hacienda:</strong><br>{motivo}</div>"
+        f"<div style='background:#f1f5f9;border-radius:6px;padding:10px 12px;font-family:monospace;font-size:11px;"
+        f"color:#475569;word-break:break-all;'><strong>Clave:</strong> {clave}</div>"
+        f"<p style='font-size:12px;color:#64748b;margin-top:14px;'>Este documento no fue enviado al cliente receptor. "
+        f"Revise el motivo, realice el ajuste y emita un nuevo comprobante en FACTURAMI.</p></div>"
+    )
+
+    res = send_transactional_email(dest, asunto, texto, html, db_path=db_path)
+    with database.get_db(db_path) as conn:
+        database.insert_audit_log(
+            conn, 'ventas_rejection_alert_sent', 'system', 'document', str(doc.get('id') or consecutivo),
+            {'destinatario': dest, 'consecutivo': consecutivo, 'motivo': motivo[:200], 'simulado': res.get('simulado')}
+        )
+    return res
