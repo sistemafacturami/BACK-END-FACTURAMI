@@ -359,6 +359,7 @@ def send_document_email(company_id: str, document_id: str, to_email: str = None,
     msg.attach(xml_attach)
 
     # Adjuntar XML de respuesta de Hacienda si existe
+    adjuntos = [pdf_name, xml_name]
     xml_resp = doc.get('xml_respuesta_hacienda')
     if xml_resp and str(xml_resp).strip():
         resp_bytes = xml_resp.encode('utf-8') if isinstance(xml_resp, str) else xml_resp
@@ -366,6 +367,7 @@ def send_document_email(company_id: str, document_id: str, to_email: str = None,
         resp_name = f"{doc.get('clave_numerica') or doc['id']}_respuesta.xml"
         resp_attach.add_header('Content-Disposition', 'attachment', filename=resp_name)
         msg.attach(resp_attach)
+        adjuntos.append(resp_name)
 
     # 6. Despacho SMTP
     simulated = smtp_cfg.get('simulated') or is_mail_simulation_mode()
@@ -416,5 +418,102 @@ def send_document_email(company_id: str, document_id: str, to_email: str = None,
         'destinatario': destinatario,
         'asunto': asunto,
         'simulado': simulated,
-        'adjuntos': [pdf_name, xml_name]
+        'adjuntos': adjuntos
     }
+
+
+def _get_system_smtp_config(db_path=None) -> dict:
+    """
+    Obtiene configuración SMTP para correos del sistema (p. ej. recuperación de contraseña):
+      1. Variables de entorno globales (SMTP_HOST).
+      2. Primera empresa con SMTP habilitado en company_fe_settings.
+      3. Modo simulación en tests.
+    """
+    env_host = os.environ.get('SMTP_HOST')
+    if env_host:
+        return {
+            'source': 'env',
+            'host': env_host,
+            'port': int(os.environ.get('SMTP_PORT', 587)),
+            'user': os.environ.get('SMTP_USER', ''),
+            'password': os.environ.get('SMTP_PASSWORD', ''),
+            'from_name': os.environ.get('SMTP_FROM_NAME', 'FACTURAMI'),
+            'from_email': os.environ.get('SMTP_FROM_EMAIL') or os.environ.get('SMTP_USER') or 'sistema.facturami@gmail.com',
+            'tls': os.environ.get('SMTP_TLS', '1').lower() in ('1', 'true', 'yes'),
+            'enabled': True,
+            'simulated': False,
+        }
+
+    try:
+        with database.get_db(db_path) as conn:
+            row = conn.execute(
+                "SELECT company_id FROM company_fe_settings WHERE smtp_enabled = 1 AND smtp_host != '' ORDER BY updated_at DESC LIMIT 1"
+            ).fetchone()
+        if row:
+            cfg = get_company_smtp_config(row['company_id'], db_path=db_path)
+            if cfg.get('enabled'):
+                cfg['from_name'] = 'FACTURAMI Seguridad'
+                return cfg
+    except Exception:
+        pass
+
+    if is_mail_simulation_mode():
+        return {
+            'source': 'simulation',
+            'host': 'smtp.simulation.local',
+            'port': 587,
+            'user': 'simulated@facturami.app',
+            'password': '',
+            'from_name': 'FACTURAMI Seguridad',
+            'from_email': 'sistema.facturami@gmail.com',
+            'tls': True,
+            'enabled': True,
+            'simulated': True,
+        }
+
+    return {'source': 'none', 'enabled': False, 'simulated': False}
+
+
+def send_transactional_email(to_email: str, subject: str, text_body: str, html_body: str = '', db_path=None) -> dict:
+    """Envía un correo transaccional del sistema (ej. recuperación de contraseña)."""
+    dest = str(to_email or '').strip()
+    if not dest or not EMAIL_RE.match(dest):
+        raise MailError("Dirección de correo inválida")
+
+    cfg = _get_system_smtp_config(db_path=db_path)
+    if not cfg.get('enabled'):
+        raise MailError("No hay servidor SMTP configurado para enviar correos del sistema")
+
+    simulated = cfg.get('simulated') or is_mail_simulation_mode()
+    if not simulated:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = subject
+        from_name = cfg.get('from_name') or 'FACTURAMI'
+        from_email = cfg.get('from_email') or 'sistema.facturami@gmail.com'
+        msg['From'] = email.utils.formataddr((from_name, from_email))
+        msg['To'] = dest
+        msg['Date'] = email.utils.formatdate(localtime=True)
+        msg.attach(MIMEText(text_body, 'plain', 'utf-8'))
+        if html_body:
+            msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+
+        host = cfg['host']
+        port = int(cfg.get('port') or 587)
+        user = cfg.get('user') or ''
+        pwd = cfg.get('password') or ''
+        tls = bool(cfg.get('tls', True))
+        try:
+            if port == 465:
+                server = smtplib.SMTP_SSL(host, port, timeout=20)
+            else:
+                server = smtplib.SMTP(host, port, timeout=20)
+                if tls:
+                    server.starttls()
+            if user and pwd:
+                server.login(user, pwd)
+            server.sendmail(from_email, [dest], msg.as_string())
+            server.quit()
+        except Exception as e:
+            raise MailError(f"Error enviando correo del sistema: {e}")
+
+    return {'ok': True, 'destinatario': dest, 'simulado': simulated}

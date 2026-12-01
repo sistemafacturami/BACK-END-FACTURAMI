@@ -4972,6 +4972,12 @@
           <path d="m12 5 7 7-7 7"></path>
         </svg>
       </button>
+      <div style="text-align:center; margin-top:12px;">
+        <a href="#" id="btn-forgot-password-link" onclick="fmOpenForgotPasswordModal(); return false;"
+          style="font-size:12.5px; color:#93c5fd; text-decoration:none; font-weight:600;">
+          ¿Olvidaste tu contraseña?
+        </a>
+      </div>
       <div style="display:flex; gap:10px; margin-top:12px">
         <button class="btn-login-secondary" onclick="window.close()">Salir</button>
         <button class="btn-login-secondary"
@@ -4981,6 +4987,51 @@
       <div
         style="text-align:center; margin-top:24px; font-size:11px; color:rgba(255,255,255,0.45); letter-spacing:0.02em;">
         © 2026 Luis Eduardo Vargas Medina. Todos los derechos reservados.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Recuperación de contraseña por correo -->
+  <div id="fm-modal-forgot-password" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.86); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div style="background:#0f172a; border:1px solid rgba(56,189,248,0.28); border-radius:16px; max-width:440px; width:100%; padding:24px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.65); box-sizing:border-box;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:18px; color:#fff; font-weight:700;">🔐 Recuperar Contraseña</h3>
+        <button onclick="fmCloseForgotPasswordModal()" style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+      </div>
+
+      <div id="fm-fp-step-1">
+        <p style="font-size:12.5px; color:#94a3b8; margin:0 0 14px; line-height:1.5;">
+          Ingresa tu usuario o correo electrónico registrado y te enviaremos un código de 6 dígitos para crear una contraseña nueva.
+        </p>
+        <form onsubmit="fmSubmitForgotPassword(event)">
+          <label class="auth-lbl">Usuario o Correo Electrónico</label>
+          <input type="text" id="fm-fp-identifier" class="auth-inp" placeholder="usuario o correo@ejemplo.com" autocomplete="username" required>
+          <div id="fm-fp-msg-1" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+            <button type="button" class="btn-login-secondary" onclick="fmCloseForgotPasswordModal()" style="width:auto; padding:10px 16px; font-size:12px;">Cancelar</button>
+            <button type="submit" id="btn-fp-send" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Enviar Código</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="fm-fp-step-2" style="display:none;">
+        <p style="font-size:12.5px; color:#a7f3d0; margin:0 0 14px; line-height:1.5;">
+          Si la cuenta existe y tiene correo registrado, enviamos un código de 6 dígitos (válido por 15 minutos). Ingrésalo junto con tu nueva contraseña:
+        </p>
+        <form onsubmit="fmSubmitResetPassword(event)">
+          <label class="auth-lbl">Código de 6 dígitos</label>
+          <input type="text" id="fm-fp-code" class="auth-inp" placeholder="000000" maxlength="6" inputmode="numeric"
+            style="text-align:center; letter-spacing:4px; font-weight:700; font-size:16px;" required>
+          <label class="auth-lbl" style="margin-top:10px;">Nueva Contraseña (mínimo 8 caracteres)</label>
+          <input type="password" id="fm-fp-newpass" class="auth-inp" minlength="8" autocomplete="new-password" required>
+          <label class="auth-lbl" style="margin-top:10px;">Confirmar Contraseña</label>
+          <input type="password" id="fm-fp-newpass2" class="auth-inp" minlength="8" autocomplete="new-password" required>
+          <div id="fm-fp-msg-2" style="display:none; margin-top:10px; padding:10px 12px; border-radius:10px; font-size:12px;"></div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:16px;">
+            <button type="button" class="btn-login-secondary" onclick="fmBackToForgotStep1()" style="width:auto; padding:10px 14px; font-size:12px;">← Atrás</button>
+            <button type="submit" id="btn-fp-reset" class="btn-login-primary" style="width:auto; padding:10px 20px; font-size:12.5px;">Guardar Contraseña</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -18574,6 +18625,110 @@
     // ── AUTH LOGIC ──────────────────────────────────────────────────
     let currentType = '';
     let activeClient = null;
+
+    function fmOpenForgotPasswordModal() {
+      const m = document.getElementById('fm-modal-forgot-password');
+      const s1 = document.getElementById('fm-fp-step-1');
+      const s2 = document.getElementById('fm-fp-step-2');
+      const idInp = document.getElementById('fm-fp-identifier');
+      const uName = document.getElementById('u_name');
+      if (s1) s1.style.display = 'block';
+      if (s2) s2.style.display = 'none';
+      if (idInp) idInp.value = (uName && uName.value) ? uName.value.trim() : '';
+      ['fm-fp-msg-1', 'fm-fp-msg-2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.style.display = 'none'; el.textContent = ''; }
+      });
+      ['fm-fp-code', 'fm-fp-newpass', 'fm-fp-newpass2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (m) m.style.display = 'flex';
+      if (idInp) setTimeout(() => idInp.focus(), 80);
+    }
+
+    function fmCloseForgotPasswordModal() {
+      const m = document.getElementById('fm-modal-forgot-password');
+      if (m) m.style.display = 'none';
+    }
+
+    function fmBackToForgotStep1() {
+      const s1 = document.getElementById('fm-fp-step-1');
+      const s2 = document.getElementById('fm-fp-step-2');
+      if (s1) s1.style.display = 'block';
+      if (s2) s2.style.display = 'none';
+    }
+
+    function _fmSetFpMsg(id, text, isErr) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = 'block';
+      el.style.background = isErr ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)';
+      el.style.border = isErr ? '1px solid rgba(239,68,68,0.4)' : '1px solid rgba(16,185,129,0.4)';
+      el.style.color = isErr ? '#fca5a5' : '#a7f3d0';
+      el.textContent = text;
+    }
+
+    async function fmSubmitForgotPassword(e) {
+      if (e) e.preventDefault();
+      const ident = (document.getElementById('fm-fp-identifier')?.value || '').trim();
+      const btn = document.getElementById('btn-fp-send');
+      if (!ident) return _fmSetFpMsg('fm-fp-msg-1', 'Ingresa tu usuario o correo electrónico.', true);
+      if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+      try {
+        const res = await fetch(`${window.API_BASE}/api/auth/forgot-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: ident })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          _fmSetFpMsg('fm-fp-msg-1', data.error || 'No se pudo enviar el código.', true);
+          return;
+        }
+        document.getElementById('fm-fp-step-1').style.display = 'none';
+        document.getElementById('fm-fp-step-2').style.display = 'block';
+        setTimeout(() => document.getElementById('fm-fp-code')?.focus(), 80);
+      } catch (err) {
+        _fmSetFpMsg('fm-fp-msg-1', 'Error de conexión con el servidor.', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar Código'; }
+      }
+    }
+
+    async function fmSubmitResetPassword(e) {
+      if (e) e.preventDefault();
+      const ident = (document.getElementById('fm-fp-identifier')?.value || '').trim();
+      const code = (document.getElementById('fm-fp-code')?.value || '').trim();
+      const p1 = (document.getElementById('fm-fp-newpass')?.value || '').trim();
+      const p2 = (document.getElementById('fm-fp-newpass2')?.value || '').trim();
+      const btn = document.getElementById('btn-fp-reset');
+      if (p1.length < 8) return _fmSetFpMsg('fm-fp-msg-2', 'La contraseña debe tener al menos 8 caracteres.', true);
+      if (p1 !== p2) return _fmSetFpMsg('fm-fp-msg-2', 'Las contraseñas no coinciden.', true);
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      try {
+        const res = await fetch(`${window.API_BASE}/api/auth/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: ident, code, new_password: p1 })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          _fmSetFpMsg('fm-fp-msg-2', data.error || 'Código inválido o vencido.', true);
+          return;
+        }
+        fmCloseForgotPasswordModal();
+        showToast('✅ Contraseña actualizada. Ya puedes iniciar sesión.');
+        const uName = document.getElementById('u_name');
+        const uPass = document.getElementById('u_pass');
+        if (uName && !uName.value) uName.value = ident;
+        if (uPass) { uPass.value = ''; uPass.focus(); }
+      } catch (err) {
+        _fmSetFpMsg('fm-fp-msg-2', 'Error de conexión con el servidor.', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar Contraseña'; }
+      }
+    }
 
     async function doLogin() {
       const u = (document.getElementById('u_name').value || '').trim();

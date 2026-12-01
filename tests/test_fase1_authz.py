@@ -486,6 +486,8 @@ class TestFase1Seguridad(unittest.TestCase):
             '/favicon.ico', '/manifest.json', '/icon-192.png', '/icon-512.png',
             '/<filename>', '/static/<path:filename>',
             '/api/login',
+            '/api/auth/forgot-password',
+            '/api/auth/reset-password',
             '/api/config/public'
         }
 

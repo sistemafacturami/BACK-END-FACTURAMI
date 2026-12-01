@@ -480,15 +480,31 @@ def emitir_comprobante(company_id: str, body: dict, actor: str, db_path=None) ->
     except Exception as e_asnt:
         print(f"[VENTAS] Aviso generando asiento contable automático para {consecutivo}: {e_asnt}")
 
-    # 14. Despacho automático de correo electrónico al receptor si hay correo asignado y SMTP activo
+    # 14. Despacho de correo electrónico al receptor:
+    # - Si quedó en estado 'enviado' esperando respuesta de Hacienda, se marca 'pendiente_aceptacion'
+    #   para responder rápido al usuario y enviar los 3 archivos oficiales (PDF + XML + MensajeHacienda)
+    #   en cuanto el poller o sync reciba la aceptación.
+    # - Si no está pendiente de Hacienda (ej. generado localmente o ya aceptado), se despacha ahora.
     if doc_data.get('customer_email') and body.get('enviar_correo', True):
         try:
             from services.fe_mail_service import send_document_email, get_company_smtp_config
             smtp_cfg = get_company_smtp_config(cid, db_path=db_path)
             if smtp_cfg.get('enabled'):
-                mail_res = send_document_email(cid, doc_id, actor=actor, db_path=db_path)
-                doc_data['correo_estado'] = 'enviado'
-                doc_data['correo_destinatario'] = mail_res.get('destinatario')
+                if doc_data.get('estado_comprobante') == 'enviado':
+                    with database.get_db(db_path) as conn:
+                        conn.execute("""
+                            UPDATE electronic_documents
+                            SET correo_estado = 'pendiente_aceptacion',
+                                correo_destinatario = ?,
+                                updated_at = datetime('now','localtime')
+                            WHERE id = ? AND company_id = ?
+                        """, (doc_data['customer_email'], doc_id, cid))
+                    doc_data['correo_estado'] = 'pendiente_aceptacion'
+                    doc_data['correo_destinatario'] = doc_data['customer_email']
+                else:
+                    mail_res = send_document_email(cid, doc_id, actor=actor, db_path=db_path)
+                    doc_data['correo_estado'] = 'enviado'
+                    doc_data['correo_destinatario'] = mail_res.get('destinatario')
         except Exception as e_mail:
             doc_data['correo_estado'] = 'fallido'
             print(f"[VENTAS] Aviso en envío automático de correo para {consecutivo}: {e_mail}")
@@ -603,7 +619,24 @@ def sync_hacienda_status(company_id: str, document_id: str, actor: str, db_path=
         database.insert_audit_log(conn, 'ventas_hacienda_check', actor, 'document', document_id,
                                   {'clave': clave, 'nuevo_estado': nuevo_estado})
 
-    return get_document(company_id, document_id, db_path=db_path)
+    doc_actualizado = get_document(company_id, document_id, db_path=db_path)
+
+    # Si Hacienda acaba de aceptar y el correo estaba pendiente (aún no enviado), despachar con los 3 adjuntos oficiales
+    if (
+        nuevo_estado == 'aceptado'
+        and doc_actualizado.get('customer_email')
+        and doc_actualizado.get('correo_estado') != 'enviado'
+    ):
+        try:
+            from services.fe_mail_service import send_document_email, get_company_smtp_config
+            smtp_cfg = get_company_smtp_config(company_id, db_path=db_path)
+            if smtp_cfg.get('enabled'):
+                send_document_email(company_id, document_id, actor=actor, db_path=db_path)
+                doc_actualizado = get_document(company_id, document_id, db_path=db_path)
+        except Exception as e_mail:
+            print(f"[VENTAS] Aviso enviando correo post-aceptación para {document_id}: {e_mail}")
+
+    return doc_actualizado
 
 
 def download_document_pdf(company_id: str, document_id: str, db_path=None) -> tuple:

@@ -9,7 +9,7 @@ from flask_jwt_extended import jwt_required, create_access_token, get_jwt_identi
 
 from errors import success, error, handle_errors, validate, ValidationError
 from schemas import LOGIN_SCHEMA
-from services.auth_service import authenticate
+from services.auth_service import authenticate, request_password_reset, confirm_password_reset
 from services.authz import auth_required
 
 auth_bp = Blueprint('auth', __name__)
@@ -87,3 +87,59 @@ def verify_token():
     """GET /api/auth/verify - Verifica que un token JWT siga valido y la cuenta siga activa."""
     current_user = get_jwt_identity()
     return success({'user': current_user})
+
+
+_RESET_REQUESTS = defaultdict(list)
+
+
+@auth_bp.route('/api/auth/forgot-password', methods=['POST'])
+@handle_errors
+def forgot_password():
+    """POST /api/auth/forgot-password - Envía código de recuperación por correo (respuesta siempre genérica)."""
+    ip = _get_client_ip()
+    now = time.time()
+    _RESET_REQUESTS[ip] = [t for t in _RESET_REQUESTS[ip] if now - t < _LOCKOUT_SECONDS]
+    if len(_RESET_REQUESTS[ip]) >= _MAX_FAILURES:
+        return error('Demasiadas solicitudes de recuperación. Intenta de nuevo en unos minutos.', 429)
+    _RESET_REQUESTS[ip].append(now)
+
+    data = request.get_json(force=True, silent=True) or {}
+    identifier = str(data.get('identifier') or data.get('username') or data.get('email') or '').strip()
+    if not identifier:
+        return error('Ingresa tu usuario o correo electrónico.', 400)
+
+    try:
+        request_password_reset(identifier)
+    except Exception as e:
+        print(f"[AUTH] Aviso en forgot-password: {e}")
+
+    # Respuesta siempre genérica para no revelar qué cuentas existen
+    return success(message='Si la cuenta existe y tiene un correo registrado, recibirás un código de 6 dígitos en los próximos minutos.')
+
+
+@auth_bp.route('/api/auth/reset-password', methods=['POST'])
+@handle_errors
+def reset_password():
+    """POST /api/auth/reset-password - Restablece la contraseña validando el código de 6 dígitos."""
+    ip = _get_client_ip()
+    now = time.time()
+    _FAILED_LOGINS[ip] = [t for t in _FAILED_LOGINS[ip] if now - t < _LOCKOUT_SECONDS]
+    if len(_FAILED_LOGINS[ip]) >= _MAX_FAILURES:
+        return error('Demasiados intentos fallidos. Espera unos minutos antes de intentar nuevamente.', 429)
+
+    data = request.get_json(force=True, silent=True) or {}
+    identifier = str(data.get('identifier') or data.get('username') or data.get('email') or '').strip()
+    code = str(data.get('code') or '').strip()
+    new_password = str(data.get('new_password') or data.get('password') or '').strip()
+
+    if not identifier or not code or not new_password:
+        return error('Completa usuario/correo, código de 6 dígitos y nueva contraseña.', 400)
+
+    try:
+        confirm_password_reset(identifier, code, new_password)
+    except ValueError as ve:
+        _FAILED_LOGINS[ip].append(now)
+        return error(str(ve), 400)
+
+    _FAILED_LOGINS.pop(ip, None)
+    return success(message='Contraseña actualizada correctamente. Ya puedes iniciar sesión.')

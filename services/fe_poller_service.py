@@ -7,8 +7,14 @@ Permite ejecución bajo demanda vía API, script cron y demonio en segundo plano
 """
 import logging
 import os
+import tempfile
 import threading
 import time
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 import db as database
 from services.fe_emission_service import sync_hacienda_status, EmissionError
@@ -18,6 +24,48 @@ logger = logging.getLogger('facturami.fe_poller')
 _poller_thread = None
 _poller_stop_event = threading.Event()
 _poller_lock = threading.Lock()
+_poller_lock_fp = None
+
+
+def _acquire_poller_process_lock() -> bool:
+    """
+    Asegura que en despliegues multi-worker (ej. Gunicorn --workers 4 en Linux/Docker)
+    únicamente UN worker arranque el hilo poller de Hacienda.
+    """
+    global _poller_lock_fp
+    if fcntl is None:
+        return True
+    if _poller_lock_fp is not None:
+        return True
+    lock_path = os.environ.get(
+        'FACTURAMI_POLLER_LOCK_FILE',
+        os.path.join(tempfile.gettempdir(), 'facturami_hacienda_poller.lock')
+    )
+    try:
+        fp = open(lock_path, 'w')
+        fcntl.flock(fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fp.write(str(os.getpid()))
+        fp.flush()
+        _poller_lock_fp = fp
+        return True
+    except OSError:
+        try:
+            fp.close()
+        except Exception:
+            pass
+        return False
+
+
+def _release_poller_process_lock():
+    global _poller_lock_fp
+    if _poller_lock_fp is not None:
+        try:
+            if fcntl is not None:
+                fcntl.flock(_poller_lock_fp.fileno(), fcntl.LOCK_UN)
+            _poller_lock_fp.close()
+        except Exception:
+            pass
+        _poller_lock_fp = None
 
 
 def poll_pending_hacienda_documents(company_id: str = None, limit: int = 50, db_path=None) -> dict:
@@ -141,10 +189,13 @@ def _poller_worker_loop(interval_seconds: int = 60, db_path=None):
 
 
 def start_hacienda_poller(interval_seconds: int = 60, db_path=None):
-    """Inicia el demonio en segundo plano si no está corriendo ya."""
+    """Inicia el demonio en segundo plano si no está corriendo ya en este u otro worker."""
     global _poller_thread
     with _poller_lock:
         if _poller_thread and _poller_thread.is_alive():
+            return False
+        if not _acquire_poller_process_lock():
+            logger.info("[HACIENDA POLLER] Otro worker ya tiene el lock del poller; omitiendo duplicado.")
             return False
         _poller_stop_event.clear()
         _poller_thread = threading.Thread(
@@ -158,15 +209,17 @@ def start_hacienda_poller(interval_seconds: int = 60, db_path=None):
 
 
 def stop_hacienda_poller():
-    """Detiene el demonio en segundo plano."""
+    """Detiene el demonio en segundo plano y libera el lock entre procesos."""
     global _poller_thread
     with _poller_lock:
         _poller_stop_event.set()
+        stopped = False
         if _poller_thread and _poller_thread.is_alive():
             _poller_thread.join(timeout=3)
             _poller_thread = None
-            return True
-        return False
+            stopped = True
+        _release_poller_process_lock()
+        return stopped
 
 
 def is_poller_running() -> bool:

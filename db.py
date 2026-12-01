@@ -219,6 +219,18 @@ CREATE TABLE IF NOT EXISTS profile_invite_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_profile_invite_attempts_user ON profile_invite_attempts(username, created_at);
 
+-- Códigos temporales de recuperación de contraseña (hash SHA-256, 15 min, un solo uso)
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+    id          TEXT PRIMARY KEY,
+    username    TEXT NOT NULL,
+    code_hash   TEXT NOT NULL,
+    expires_at  TEXT NOT NULL,
+    used        INTEGER NOT NULL DEFAULT 0 CHECK(used IN (0,1)),
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pwd_reset_user ON password_reset_codes(username, used);
+
 -- Triggers de inmutabilidad append-only para audit_log
 CREATE TRIGGER IF NOT EXISTS trg_audit_log_no_update
 BEFORE UPDATE ON audit_log

@@ -2,8 +2,12 @@
 FACTURAMI - Servicio de Autenticacion.
 Logica de negocio para login, verificacion de usuarios y tokens.
 """
-import os
+import hashlib
 import json
+import os
+import secrets
+import uuid
+from datetime import datetime, timedelta, timezone
 import bcrypt
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -126,3 +130,160 @@ def validate_n8n_token(req):
         return False
     got = req.headers.get('X-N8N-Token', '')
     return hmac.compare_digest(got.encode('utf-8'), expected.encode('utf-8'))
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  Recuperación de contraseña por correo (código de 6 dígitos, 15 min)
+# ══════════════════════════════════════════════════════════════════════════
+
+RESET_CODE_TTL_MINUTES = 15
+RESET_MAX_ATTEMPTS = 5
+_RESET_ISO = '%Y-%m-%dT%H:%M:%SZ'
+
+
+def _hash_reset_code(username: str, code: str) -> str:
+    clean_u = str(username or '').strip().lower()
+    clean_c = ''.join(ch for ch in str(code or '') if ch.isdigit())
+    return hashlib.sha256(f"fm-pwd-reset|{clean_u}|{clean_c}".encode('utf-8')).hexdigest()
+
+
+def _find_account_for_reset(conn, identifier: str):
+    ident = str(identifier or '').strip().lower()
+    if not ident:
+        return None
+    row = conn.execute(
+        "SELECT username, nombre, email, activo FROM cuentas "
+        "WHERE LOWER(TRIM(username)) = ? OR (email != '' AND LOWER(TRIM(email)) = ?)",
+        (ident, ident)
+    ).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    if d.get('activo') is not None and int(d['activo']) == 0:
+        return None
+    return d
+
+
+def request_password_reset(identifier: str, db_path=None) -> dict:
+    """
+    Genera un código de 6 dígitos (15 min, un solo uso) y lo envía al correo registrado
+    de la cuenta. Nunca revela si la cuenta existe o no hacia el exterior.
+    """
+    import db as database
+    from services.fe_mail_service import send_transactional_email, EMAIL_RE
+
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=RESET_CODE_TTL_MINUTES)
+
+    with database.get_db(db_path) as conn:
+        acc = _find_account_for_reset(conn, identifier)
+        if not acc:
+            return {'dispatched': False}
+        email = str(acc.get('email') or '').strip()
+        if not email or not EMAIL_RE.match(email):
+            return {'dispatched': False}
+
+        username = str(acc['username']).strip().lower()
+        code = f"{secrets.randbelow(1000000):06d}"
+        code_hash = _hash_reset_code(username, code)
+
+        # Invalidar códigos anteriores sin usar
+        conn.execute("UPDATE password_reset_codes SET used = 1 WHERE username = ? AND used = 0", (username,))
+        conn.execute(
+            "INSERT INTO password_reset_codes (id, username, code_hash, expires_at, used, attempts, created_at) "
+            "VALUES (?, ?, ?, ?, 0, 0, ?)",
+            (str(uuid.uuid4()), username, code_hash, expires.strftime(_RESET_ISO), now.strftime(_RESET_ISO))
+        )
+        database.insert_audit_log(conn, 'auth_password_reset_requested', username, 'cuenta', username,
+                                  {'vence': expires.strftime(_RESET_ISO)})
+
+    nombre = acc.get('nombre') or username
+    asunto = "FACTURAMI - Código de recuperación de contraseña"
+    texto = (
+        f"Hola {nombre},\n\n"
+        f"Recibimos una solicitud para restablecer la contraseña de tu cuenta ({username}) en FACTURAMI.\n\n"
+        f"Tu código de verificación es: {code}\n\n"
+        f"Este código vence en {RESET_CODE_TTL_MINUTES} minutos y es de un solo uso.\n"
+        f"Si no solicitaste este cambio, puedes ignorar este correo con tranquilidad."
+    )
+    html = (
+        f"<div style='font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;padding:24px;"
+        f"background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;color:#0f172a;'>"
+        f"<h2 style='margin:0 0 8px;color:#0f766e;'>Recuperación de contraseña</h2>"
+        f"<p style='font-size:14px;color:#334155;'>Hola <strong>{nombre}</strong>, usa el siguiente código para "
+        f"restablecer la contraseña de tu cuenta <code>{username}</code>:</p>"
+        f"<div style='font-size:28px;font-weight:800;letter-spacing:6px;text-align:center;padding:14px;"
+        f"background:#0f172a;color:#fff;border-radius:10px;margin:18px 0;'>{code}</div>"
+        f"<p style='font-size:12px;color:#64748b;'>Válido por {RESET_CODE_TTL_MINUTES} minutos · Un solo uso. "
+        f"Si no solicitaste este cambio, ignora este mensaje.</p></div>"
+    )
+    send_transactional_email(email, asunto, texto, html, db_path=db_path)
+    return {'dispatched': True, 'username': username}
+
+
+def confirm_password_reset(identifier: str, code: str, new_password: str, db_path=None) -> dict:
+    """Valida el código de 6 dígitos y actualiza la contraseña en SQLite y users.json."""
+    import hmac
+    import db as database
+
+    pwd = str(new_password or '').strip()
+    if len(pwd) < 8:
+        raise ValueError('La nueva contraseña debe tener al menos 8 caracteres')
+
+    clean_code = ''.join(ch for ch in str(code or '') if ch.isdigit())
+    if len(clean_code) != 6:
+        raise ValueError('Código inválido o vencido')
+
+    now = datetime.now(timezone.utc)
+    with database.get_db(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        acc = _find_account_for_reset(conn, identifier)
+        if not acc:
+            raise ValueError('Código inválido o vencido')
+        username = str(acc['username']).strip().lower()
+
+        row = conn.execute(
+            "SELECT * FROM password_reset_codes WHERE username = ? AND used = 0 ORDER BY created_at DESC LIMIT 1",
+            (username,)
+        ).fetchone()
+        if not row:
+            raise ValueError('Código inválido o vencido')
+
+        exp = datetime.strptime(row['expires_at'], _RESET_ISO).replace(tzinfo=timezone.utc)
+        if exp < now or int(row['attempts'] or 0) >= RESET_MAX_ATTEMPTS:
+            conn.execute("UPDATE password_reset_codes SET used = 1 WHERE id = ?", (row['id'],))
+            raise ValueError('Código inválido o vencido')
+
+        expected_hash = _hash_reset_code(username, clean_code)
+        if not hmac.compare_digest(expected_hash, str(row['code_hash'])):
+            new_attempts = int(row['attempts'] or 0) + 1
+            used_flag = 1 if new_attempts >= RESET_MAX_ATTEMPTS else 0
+            conn.execute(
+                "UPDATE password_reset_codes SET attempts = ?, used = ? WHERE id = ?",
+                (new_attempts, used_flag, row['id'])
+            )
+            raise ValueError('Código inválido o vencido')
+
+        new_hash = bcrypt.hashpw(pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        conn.execute(
+            "UPDATE cuentas SET password_hash = ?, updated_at = datetime('now','localtime') WHERE LOWER(TRIM(username)) = ?",
+            (new_hash, username)
+        )
+        conn.execute("UPDATE password_reset_codes SET used = 1 WHERE username = ? AND used = 0", (username,))
+        database.insert_audit_log(conn, 'auth_password_reset_completed', username, 'cuenta', username, {})
+
+    # Sincronizar users.json si el usuario también existe allí
+    try:
+        from services.users_store import load_users, save_users
+        users = load_users(USERS_FILE)
+        changed = False
+        for u in users:
+            if (u.get('username') or '').strip().lower() == username:
+                u['password_hash'] = new_hash
+                changed = True
+        if changed:
+            save_users(USERS_FILE, users)
+    except Exception:
+        pass
+
+    return {'ok': True, 'username': username}
