@@ -10590,8 +10590,7 @@
           if (needsRerender && activeClient) {
             const activeKey = 'f_data_' + activeClient.id;
             const fresh = JSON.parse(localStorage.getItem(activeKey) || '{}');
-            Object.assign(MODS, fresh);
-            ensureActivosStructure();
+            resetMods(fresh);
             updateAssetTotals();
             if (document.getElementById('pg-activos')?.classList.contains('on')) renderActivos();
             if (typeof bgCalc === 'function') bgCalc();
@@ -10606,55 +10605,55 @@
     }
 
     const IVA_COLS = ['No Sujetas', 'Exentas', '0.5%', '1%', '2%', '4%', '8%', '13%', 'Total'];
-    const MODS = {
-      ingresos: {
-        title: 'Ingresos', sub: 'Ventas e ingresos del período', color: '#0a7c52',
-        rows: [
-          { fecha: '2026-06-01', l: 'Ingr. por servicios de construcción', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 3_981_869 },
-          { fecha: '2026-06-02', l: 'Otros ingresos gravados', ns: 0, ex: 0, c05: 0, c1: 1500, c2: 0, c4: 0, c8: 0, c13: 0 },
-          { fecha: '2026-06-05', l: 'Ingresos exentos', ns: 0, ex: 250000, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 },
-          { fecha: '2026-06-10', l: 'Ingresos no sujetos', ns: 180000, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 },
-        ]
-      },
-      compras: {
-        title: 'Compras', sub: 'Facturas de compra del período', color: '#1a56db',
-        rows: [
-          { fecha: '2026-06-13', doc: '001-001-01', tipo: 'Contado', l: 'Materiales de construcción', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 2_056_913 },
-          { fecha: '2026-06-27', doc: '001-001-02', tipo: 'Nota de Credito', l: 'Material recuperable', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 872_595 },
-          { fecha: '2026-06-11', doc: 'F-5582', tipo: 'Contado', l: 'Compras exentas', ns: 0, ex: 863_338, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 },
-          { fecha: '2026-06-28', doc: '001-002-44', tipo: 'Contado', l: 'Equipamiento y maquinaria', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 184_077 },
-        ]
-      },
-      gastos: {
-        title: 'Gastos', sub: 'Gastos operativos del período', color: '#92400e',
-        rows: [
-          { fecha: '2026-06-01', doc: 'EXP-01', tipo: 'Contado', l: 'Servicios públicos', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 20_000 },
-          { fecha: '2026-06-02', doc: 'EXP-02', tipo: 'Contado', l: 'Mantenimiento maq. y equipos', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 949_801 },
-          { fecha: '2026-06-03', doc: 'EXP-03', tipo: 'Contado', l: 'Gastos operativos generales', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 465_608 },
-          { fecha: '2026-06-04', doc: 'EXP-04', tipo: 'Contado', l: 'Combustible y transporte', ns: 0, ex: 756_679, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 },
-          { fecha: '2026-06-05', doc: 'EXP-05', tipo: 'Contado', l: 'Software y licencias', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 10_735 },
-        ]
-      },
-      costos: {
-        title: 'Costos', sub: 'Costos directos de obra', color: '#7c3aed',
-        rows: [
-          { l: 'Mano de obra directa', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 850_000 },
-          { l: 'Subcontratistas', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 950_000 },
-          { l: 'Materiales directos', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 350_000 },
-        ]
-      },
-      obras: {
-        title: 'Obras en Proceso', sub: 'Proyectos activos de construcción', color: '#0e7490',
-        rows: [
-          { l: 'Obra Residencial Norte', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 1_250_000 },
-          { l: 'Proyecto Comercial Sur', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 1_800_000 },
-          { l: 'Remodelación Industrial', ns: 0, ex: 320_000, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 },
-        ]
-      },
-      activos: { cor: {}, no_cor: {}, intan: {}, depre: {} },
-      pasivos: { pas_cor: {}, pas_ncor: {} },
-      patrimonio: { patrim: {} }
-    };
+    function createEmptyMods() {
+      return {
+        ingresos: {
+          title: 'Ingresos', sub: 'Ventas e ingresos del período', color: '#0a7c52',
+          rows: []
+        },
+        compras: {
+          title: 'Compras', sub: 'Facturas de compra del período', color: '#1a56db',
+          rows: []
+        },
+        gastos: {
+          title: 'Gastos', sub: 'Gastos operativos del período', color: '#92400e',
+          rows: []
+        },
+        costos: {
+          title: 'Costos', sub: 'Costos directos de obra', color: '#7c3aed',
+          rows: []
+        },
+        obras: {
+          title: 'Obras en Proceso', sub: 'Proyectos activos de construcción', color: '#0e7490',
+          rows: []
+        },
+        activos: { cor: {}, no_cor: {}, intan: {}, depre: {} },
+        pasivos: { pas_cor: {}, pas_ncor: {} },
+        patrimonio: { patrim: {} },
+        asientos: []
+      };
+    }
+    const MODS = createEmptyMods();
+    function resetMods(data = null) {
+      Object.keys(MODS).forEach(k => delete MODS[k]);
+      const base = createEmptyMods();
+      Object.assign(MODS, base);
+      if (data && typeof data === 'object') {
+        const listMods = ['ingresos', 'compras', 'gastos', 'costos', 'obras'];
+        Object.keys(data).forEach(k => {
+          if (listMods.includes(k) && data[k] && typeof data[k] === 'object') {
+            MODS[k] = Object.assign({}, base[k], data[k], {
+              rows: Array.isArray(data[k].rows) ? data[k].rows : []
+            });
+          } else {
+            MODS[k] = data[k];
+          }
+        });
+      }
+      if (!Array.isArray(MODS.asientos)) MODS.asientos = [];
+      if (typeof TXS !== 'undefined' && Array.isArray(TXS)) TXS.length = 0;
+      ensureActivosStructure();
+    }
 
     function ensureActivosStructure() {
       if (!MODS.activos || typeof MODS.activos !== 'object' || Array.isArray(MODS.activos)) {
@@ -10681,13 +10680,7 @@
       }
     }
     ensureActivosStructure();
-    const TXS = [
-      { f: '07/01/2026', c: '0010004101', tp: 'Compra', d: 'Sabanero S.A. — Materiales', ex: '₡4', g: '₡8.846', iva: '₡1.150', tot: '₡10.000', st: 'Procesado' },
-      { f: '01/02/2026', c: '0150152010', tp: 'Compra', d: 'ALPEMUSA S.A. — Operativos', ex: '₡8', g: '₡58.754', iva: '₡7.638', tot: '₡66.400', st: 'Procesado' },
-      { f: '02/02/2026', c: '1040019301', tp: 'Compra', d: 'Petróleos Delta CR — Diesel', ex: '₡40.000', g: '—', iva: '—', tot: '₡40.000', st: 'Exento' },
-      { f: '03/02/2026', c: '0010000101', tp: 'Gasto', d: 'Repuestos Musa — Maquinaria', ex: '—', g: '₡17.515', iva: '₡2.277', tot: '₡19.800', st: 'Procesado' },
-      { f: '10/02/2026', c: '0020045102', tp: 'Compra', d: 'Ferretería Jicaral', ex: '—', g: '₡3.257', iva: '₡423', tot: '₡3.680', st: 'Revisión' },
-    ];
+    const TXS = [];
     const ST_CLASS = { Procesado: 'stag-g', Exento: 'stag-t', Revisión: 'stag-a', Vencido: 'stag-r', Pendiente: 'stag-b' };
     const TITLES = {
       dash: ['Interfaz', 'Resumen financiero del período activo'],
@@ -20030,6 +20023,7 @@
         showToast('Perfil actualizado correctamente');
       } else {
         clients.push(profile);
+        localStorage.setItem('f_data_' + profile.id, JSON.stringify(createEmptyMods()));
         showToast('Perfil registrado con éxito');
       }
 
@@ -20119,20 +20113,16 @@
       const clients = JSON.parse(localStorage.getItem('f_clients') || '[]');
       activeClient = clients[idx];
 
-      // Resetear modulos con estructura completa antes de cargar para aislar cada cliente
-      MODS.activos = { cor: {}, no_cor: {}, intan: {}, depre: {} };
-      MODS.pasivos = { pas_cor: {}, pas_ncor: {} };
-      MODS.patrimonio = { patrim: {} };
-
-      // Cargar datos especificos del cliente si existen
+      // Resetear TODOS los módulos (ingresos, compras, gastos, costos, obras, activos, pasivos, patrimonio, asientos)
+      // antes de cargar los datos del cliente seleccionado para garantizar aislamiento total.
       const savedData = localStorage.getItem('f_data_' + activeClient.id);
+      let parsedData = null;
       if (savedData) {
         try {
-          const parsed = JSON.parse(savedData);
-          Object.assign(MODS, parsed);
+          parsedData = JSON.parse(savedData);
         } catch (e) { }
       }
-      ensureActivosStructure();
+      resetMods(parsedData);
 
       sessionStorage.setItem('f_active_idx', idx);
       sessionStorage.setItem('f_active_view', 'profile-menu-view');
@@ -25847,10 +25837,11 @@
           activeClient = clients[activeIdx];
           if (activeClient) {
             const savedData = localStorage.getItem('f_data_' + activeClient.id);
+            let parsedData = null;
             if (savedData) {
-              try { Object.assign(MODS, JSON.parse(savedData)); } catch (e) { }
+              try { parsedData = JSON.parse(savedData); } catch (e) { }
             }
-            ensureActivosStructure();
+            resetMods(parsedData);
             if (activeView === 'ventas-wrap') {
               const savedVPage = sessionStorage.getItem('f_active_ventas_page') || 'v-dash';
               openVentasSystem(savedVPage);
@@ -25968,10 +25959,11 @@
             return showToast('Archivo no es un respaldo válido de FACTURAMI');
           }
           if (!confirm(`¿Restaurar datos de "${backup.client?.name || 'Cliente'}" del ${new Date(backup.date).toLocaleDateString('es-CR')}?\n\nEsto REEMPLAZARÁ todos los datos actuales del cliente activo.`)) return;
-          Object.assign(MODS, backup.modules || {});
+          resetMods(backup.modules || {});
           if (backup.patrimonio) MODS.patrimonio = backup.patrimonio;
           if (backup.pasivos) MODS.pasivos = backup.pasivos;
           if (backup.activos) MODS.activos = backup.activos;
+          ensureActivosStructure();
           saveAllData();
           refreshDashboard();
           const activePage = document.querySelector('.page.on');
