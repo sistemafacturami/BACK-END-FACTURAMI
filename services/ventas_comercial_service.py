@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 
 import db as database
-
+from services.fe_catalogos import CONDICIONES_VENTA  # catálogo oficial v4.4 (02 = Crédito)
 # ── Validaciones y constantes ──────────────────────────────────────────
 
 TIPO_IDENTIFICACION_MAP = {
@@ -23,16 +23,6 @@ TIPO_IDENTIFICACION_MAP = {
     '03': 'DIMEX (11-12 dígitos)',
     '04': 'NITE (10 dígitos)',
     '05': 'Extranjero / Pasaporte',
-}
-
-CONDICIONES_VENTA = {
-    '01': 'Efectivo',
-    '02': 'Tarjeta',
-    '03': 'Cheque',
-    '04': 'Transferencia / SINPE',
-    '05': 'Recaudado por terceros',
-    '06': 'Crédito',
-    '99': 'Otros',
 }
 
 UNIDADES_MEDIDA = [

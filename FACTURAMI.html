@@ -8141,8 +8141,10 @@
                     <option value="01" selected>01 - Efectivo</option>
                     <option value="02">02 - Tarjeta</option>
                     <option value="03">03 - Cheque</option>
-                    <option value="04">04 - Transferencia bancaria / SINPE</option>
+                    <option value="04">04 - Transferencia / depósito bancario</option>
                     <option value="05">05 - Recaudado por terceros</option>
+                    <option value="06">06 - SINPE Móvil</option>
+                    <option value="07">07 - Plataforma digital</option>
                     <option value="99">99 - Otros</option>
                   </select>
                 </div>
@@ -8574,7 +8576,7 @@
                     <div style="display:flex; gap:4px;">
                       <button type="button" class="top-btn prime" id="btn-pos-mp-01" onclick="vSetPosMedioPago('01')" style="flex:1; font-size:11px; padding:6px;">💵 Efectivo</button>
                       <button type="button" class="top-btn" id="btn-pos-mp-02" onclick="vSetPosMedioPago('02')" style="flex:1; font-size:11px; padding:6px;">💳 Tarjeta</button>
-                      <button type="button" class="top-btn" id="btn-pos-mp-04" onclick="vSetPosMedioPago('04')" style="flex:1; font-size:11px; padding:6px;">📱 SINPE</button>
+                      <button type="button" class="top-btn" id="btn-pos-mp-06" onclick="vSetPosMedioPago('06')" style="flex:1; font-size:11px; padding:6px;">📱 SINPE Móvil</button>
                     </div>
                   </div>
 
@@ -8761,10 +8763,12 @@
           <div class="fc">
             <div class="flbl">Venta por defecto</div>
             <select id="v_cli_cond_venta" class="finp">
-              <option value="01">01 - Efectivo</option>
-              <option value="02">02 - Tarjeta</option>
-              <option value="04">04 - Transferencia</option>
-              <option value="06">06 - Crédito</option>
+              <option value="01">01 - Contado</option>
+              <option value="02">02 - Crédito</option>
+              <option value="03">03 - Consignación</option>
+              <option value="04">04 - Apartado</option>
+              <option value="08">08 - Estado a crédito</option>
+              <option value="10">10 - Crédito IVA 90 días</option>
               <option value="99">99 - Otros</option>
             </select>
           </div>
@@ -20336,7 +20340,7 @@
               <td>${tipoMap[d.tipo_documento] || d.tipo_documento}</td>
               <td class="mono bold">${d.consecutivo || ''}</td>
               <td>${d.customer_nombre || 'Consumidor Final'}</td>
-              <td>${d.condicion_venta === '02' ? 'Crédito' : 'Contado'}</td>
+              <td>${['02', '08', '10'].includes(d.condicion_venta) ? 'Crédito' : 'Contado'}</td>
               <td class="mono bold" style="text-align:right;">${fmtMoney(d.total_comprobante)}</td>
               <td>${estadoBadge(d.estado_comprobante)}</td>
             </tr>
@@ -21134,7 +21138,7 @@
       }
 
       const tipoMap = { '01': 'Física', '02': 'Jurídica', '03': 'DIMEX', '04': 'NITE', '05': 'Extranjero' };
-      const condMap = { '01': 'Contado (Efec)', '02': 'Tarjeta', '04': 'Transferencia', '06': 'Crédito', '99': 'Otros' };
+      const condMap = { '01': 'Contado', '02': 'Crédito', '03': 'Consignación', '04': 'Apartado', '08': 'Estado a crédito', '10': 'Crédito IVA 90d', '99': 'Otros' };
 
       let html = `
         <div style="overflow-x:auto;">
@@ -21175,7 +21179,7 @@
             </td>
             <td>${email}${tel || '<span style="color:var(--ink3); font-size:11px;">—</span>'}</td>
             <td>
-              <div><span class="badge ${c.condicion_venta === '06' ? 'badge-a' : 'badge-b'}">${cond}</span></div>
+              <div><span class="badge ${['02', '08', '10'].includes(c.condicion_venta) ? 'badge-a' : 'badge-b'}">${cond}</span></div>
               ${lim > 0 ? `<div style="font-size:10px; color:var(--ink2); margin-top:2px;">Lím: ${vFmtCRC(lim)} (${c.plazo_credito || 0}d)</div>` : ''}
             </td>
             <td>
@@ -21916,12 +21920,14 @@
       const cond = cli.condicion_venta || '01';
       const condSel = document.getElementById('v_fe_cond_venta');
       if (condSel) {
-        condSel.value = cond === 'credito' ? '02' : '01';
+        const mappedCond = (cond === 'credito') ? '02' : cond;
+        condSel.value = [...condSel.options].some(o => o.value === mappedCond) ? mappedCond : '01';
         vTogglePlazoCredito();
       }
       const plazoInp = document.getElementById('v_fe_plazo_credito');
-      if (plazoInp && cli.dias_credito) {
-        plazoInp.value = cli.dias_credito;
+      const diasCli = cli.plazo_credito || cli.dias_credito;
+      if (plazoInp && diasCli) {
+        plazoInp.value = diasCli;
       }
 
       const limitTxt = cli.limite_credito > 0 ? ` · Límite Crédito: ₡${Number(cli.limite_credito).toLocaleString()}` : '';
@@ -21931,7 +21937,7 @@
     function vTogglePlazoCredito() {
       const cond = document.getElementById('v_fe_cond_venta')?.value;
       const box = document.getElementById('v_fe_plazo_box');
-      if (box) box.style.display = (cond === '02') ? 'block' : 'none';
+      if (box) box.style.display = (['02', '08', '10'].includes(cond)) ? 'block' : 'none';
     }
 
     function vToggleTipoCambio() {
@@ -22168,7 +22174,7 @@
       }
 
       const condVenta = document.getElementById('v_fe_cond_venta')?.value || '01';
-      const plazo = condVenta === '02' ? parseInt(document.getElementById('v_fe_plazo_credito')?.value || '30', 10) : 0;
+      const plazo = ['02', '08', '10'].includes(condVenta) ? parseInt(document.getElementById('v_fe_plazo_credito')?.value || '30', 10) : 0;
       const medioPago = document.getElementById('v_fe_medio_pago')?.value || '01';
       const moneda = document.getElementById('v_fe_moneda')?.value || 'CRC';
       const tc = parseFloat(document.getElementById('v_fe_tipo_cambio')?.value || '1.0');
@@ -22214,7 +22220,7 @@
       const btnEmitir = document.getElementById('btn-v-emitir-fe');
       const msgEl = document.getElementById('v_fe_status_msg');
       if (btnEmitir) btnEmitir.disabled = true;
-      if (msgEl) msgEl.innerHTML = '<span style="color:var(--blue);">⏳ Generando XML oficial v4.3, firmando con XAdES-BES y enviando a Hacienda...</span>';
+      if (msgEl) msgEl.innerHTML = '<span style="color:var(--blue);">⏳ Generando XML oficial v4.4, firmando con XAdES-EPES y enviando a Hacienda...</span>';
 
       try {
         const r = await vApi('/api/ventas/documents', {
@@ -22425,7 +22431,7 @@
               <div class="bold" style="font-size:12px;">${vEsc(d.customer_nombre || 'Cliente Contado / Consumidor Final')}</div>
               <div style="font-size:11px; color:var(--ink3);">${vEsc(d.customer_identificacion || '—')}</div>
             </td>
-            <td style="font-size:11.5px;">${d.condicion_venta === '02' ? 'Crédito' : 'Contado'}</td>
+            <td style="font-size:11.5px;">${['02', '08', '10'].includes(d.condicion_venta) ? 'Crédito' : 'Contado'}</td>
             <td class="mono bold" style="white-space:nowrap;">${d.moneda || 'CRC'} ${Number(d.total_comprobante || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
             <td><span class="badge ${estadoClass}">${vEsc(d.estado_comprobante)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
@@ -23912,7 +23918,7 @@
 
     function vSetPosMedioPago(mp) {
       _posMedioPago = mp;
-      ['01', '02', '04'].forEach(id => {
+      ['01', '02', '06'].forEach(id => {
         const btn = document.getElementById('btn-pos-mp-' + id);
         if (btn) {
           if (id === mp) btn.classList.add('prime');
@@ -24806,7 +24812,7 @@
         </div>
 
         <div class="card" style="margin-bottom:14px;">
-          <div class="sh"><div><div class="sh-t">Desglose Fiscal por Tarifa de IVA (Hacienda v4.3)</div>
+          <div class="sh"><div><div class="sh-t">Desglose Fiscal por Tarifa de IVA (Hacienda v4.4)</div>
           <div class="sh-s">Bases imponibles e impuestos devengados aplicables a la declaración mensual</div></div></div>
           <div class="tw" style="overflow-x:auto;">
             <table style="width:100%; font-size:12.5px;">

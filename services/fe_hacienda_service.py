@@ -125,7 +125,7 @@ def check_hacienda_status(ambiente: str, token: str, clave: str, timeout: int = 
         # Generar XML de aceptación oficial simulado
         sim_xml = (
             f'<?xml version="1.0" encoding="utf-8"?>\n'
-            f'<MensajeHacienda xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.3/mensajeHacienda">\n'
+            f'<MensajeHacienda xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/mensajeHacienda">\n'
             f'  <Clave>{clave}</Clave>\n'
             f'  <NombreEmisor>Emisor Ficticio</NombreEmisor>\n'
             f'  <Mensaje>1</Mensaje>\n'

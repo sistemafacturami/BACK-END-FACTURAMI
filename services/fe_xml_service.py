@@ -14,6 +14,8 @@ import re
 from datetime import datetime, timezone, timedelta
 import xml.etree.ElementTree as ET
 
+from services.fe_catalogos import CONDICIONES_CREDITO, porcentaje_tarifa
+
 SCHEMAS = {
     '01': ('FacturaElectronica', 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica'),
     '04': ('TiqueteElectronico', 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/tiqueteElectronico'),
@@ -164,7 +166,7 @@ def generate_electronic_invoice_xml(doc_data: dict, emisor_data: dict, receptor_
     # 9. Condición de Venta y Plazo
     cond_venta = str(doc_data.get('condicion_venta') or '01').strip()
     _add_sub(root, 'CondicionVenta', cond_venta)
-    if cond_venta in ('02', '06', '08', '10') or doc_data.get('plazo_credito'):
+    if cond_venta in CONDICIONES_CREDITO or doc_data.get('plazo_credito'):
         plazo = int(doc_data.get('plazo_credito') or 30)
         _add_sub(root, 'PlazoCredito', str(plazo))
 
@@ -183,7 +185,7 @@ def generate_electronic_invoice_xml(doc_data: dict, emisor_data: dict, receptor_
     tot_merc_ex = 0.0
     tot_descuentos = 0.0
     tot_impuestos = 0.0
-
+    desglose_iva = {}
     for idx, l in enumerate(lineas, 1):
         linea_el = ET.SubElement(detalle_el, 'LineaDetalle')
         _add_sub(linea_el, 'NumeroLinea', str(idx))
@@ -224,7 +226,11 @@ def generate_electronic_invoice_xml(doc_data: dict, emisor_data: dict, receptor_
 
         # Impuesto IVA
         iva_cod = str(l.get('tarifa_iva_codigo') or '08').strip()
-        iva_pct = float(l.get('tarifa_iva_porcentaje') or (13.0 if iva_cod == '08' else 0.0))
+        pct_in = l.get('tarifa_iva_porcentaje')
+        if pct_in is not None:
+            iva_pct = float(pct_in)
+        else:
+            iva_pct = porcentaje_tarifa(iva_cod) or 0.0
         imp_monto = round(subtotal_linea * (iva_pct / 100.0), 2)
 
         if iva_pct > 0 or iva_cod != '01':
@@ -234,6 +240,8 @@ def generate_electronic_invoice_xml(doc_data: dict, emisor_data: dict, receptor_
             _add_sub(imp_el, 'Tarifa', _fmt_dec(iva_pct, 2))
             _add_sub(imp_el, 'Monto', _fmt_dec(imp_monto, 2))
             tot_impuestos += imp_monto
+            # Acumular para TotalDesgloseImpuesto: un renglón por cada tarifa presente
+            desglose_iva[iva_cod] = round(desglose_iva.get(iva_cod, 0.0) + imp_monto, 2)
 
         # v4.4: ImpuestoAsumidoEmisorFabrica obligatorio en LineaDetalle
         _add_sub(linea_el, 'ImpuestoAsumidoEmisorFabrica', '0.00000')
@@ -283,12 +291,12 @@ def generate_electronic_invoice_xml(doc_data: dict, emisor_data: dict, receptor_
     _add_sub(resumen_el, 'TotalDescuentos', _fmt_dec(tot_descuentos, 2))
     _add_sub(resumen_el, 'TotalVentaNeta', _fmt_dec(tot_venta_neta, 2))
 
-    # TotalDesgloseImpuesto (Obligatorio en v4.4 si hay impuesto)
-    if tot_impuestos > 0:
+    # TotalDesgloseImpuesto (v4.4): un renglón por cada tarifa de IVA presente en el detalle
+    for cod_tarifa in sorted(desglose_iva):
         desglose_el = ET.SubElement(resumen_el, 'TotalDesgloseImpuesto')
         _add_sub(desglose_el, 'Codigo', '01')
-        _add_sub(desglose_el, 'CodigoTarifaIVA', '08')
-        _add_sub(desglose_el, 'TotalMontoImpuesto', _fmt_dec(tot_impuestos, 2))
+        _add_sub(desglose_el, 'CodigoTarifaIVA', cod_tarifa)
+        _add_sub(desglose_el, 'TotalMontoImpuesto', _fmt_dec(desglose_iva[cod_tarifa], 2))
 
     _add_sub(resumen_el, 'TotalImpuesto', _fmt_dec(tot_impuestos, 2))
 

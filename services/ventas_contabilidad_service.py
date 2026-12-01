@@ -13,7 +13,7 @@ import uuid
 from datetime import date, datetime
 from typing import Dict, Any, List, Optional
 import db as database
-
+from services.fe_catalogos import CONDICIONES_CREDITO, MEDIOS_PAGO_BANCARIOS
 
 DEFAULT_COMPANY_ACCOUNTING_ACCOUNTS = [
     {
@@ -261,13 +261,13 @@ def generate_invoice_journal_entry(company_id: str, doc_id_or_data: Any, force: 
             return None
 
         # 1. Determinar Cuenta Deudora (Débito)
-        es_credito = condicion in ('02', '03', '06') or int(doc.get('plazo_credito', 0) or 0) > 0
+        es_credito = condicion in (CONDICIONES_CREDITO + ('03',)) or int(doc.get('plazo_credito', 0) or 0) > 0
         if es_credito:
             cta_debito = mapping.get('cuenta_cxc_clientes') or '1.1.2.01'
         else:
             if medio_pago == '02': # Tarjeta
                 cta_debito = mapping.get('cuenta_bancos_tarjeta') or '1.1.1.02.02'
-            elif medio_pago in ('04', '03'): # Transferencia / SINPE / Cheque
+            elif medio_pago in MEDIOS_PAGO_BANCARIOS: # Cheque / Transferencia / SINPE Móvil / Plataforma digital
                 cta_debito = mapping.get('cuenta_bancos_transferencia') or '1.1.1.02.01'
             else: # Efectivo '01' o default
                 cta_debito = mapping.get('cuenta_caja_efectivo') or '1.1.1.01.01'
@@ -491,7 +491,7 @@ def generate_credit_note_journal_entry(company_id: str, doc_id_or_data: Any, for
 
         # Crédito a CxC o Bancos/Caja
         condicion = doc.get('condicion_venta', '01')
-        es_credito = condicion in ('02', '03')
+        es_credito = condicion in (CONDICIONES_CREDITO + ('03',))
         cta_credito = mapping.get('cuenta_cxc_clientes' if es_credito else 'cuenta_caja_efectivo') or ('1.1.2.01' if es_credito else '1.1.1.01.01')
         nom_credito = _get_account_name(conn, cid, cta_credito)
 
@@ -640,7 +640,7 @@ def generate_ar_payment_journal_entry(
 
         if medio_pago == '02':
             cta_debito = mapping.get('cuenta_bancos_tarjeta') or '1.1.1.02.02'
-        elif medio_pago in ('04', '03'):
+        elif medio_pago in MEDIOS_PAGO_BANCARIOS:
             cta_debito = mapping.get('cuenta_bancos_transferencia') or '1.1.1.02.01'
         else:
             cta_debito = mapping.get('cuenta_caja_efectivo') or '1.1.1.01.01'

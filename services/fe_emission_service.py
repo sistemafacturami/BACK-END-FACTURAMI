@@ -4,7 +4,7 @@ FACTURAMI - Orquestador Central de Emisión de Facturación Electrónica (Fase 5
 Gestiona el ciclo de vida completo de comprobantes electrónicos:
   1. Validación de cliente, líneas, CABYS, impuestos y control de crédito/inventario.
   2. Asignación atómica de número consecutivo y clave de 50 dígitos.
-  3. Generación del XML v4.3/v4.4 oficial.
+  3. Generación del XML v4.4 oficial.
   4. Firma digital XAdES-BES en memoria descifrando .p12 y PIN.
   5. Envío y consulta asíncrona ante el API del Ministerio de Hacienda.
   6. Generación de Cuentas por Cobrar automáticas para ventas a crédito.
@@ -23,6 +23,9 @@ from services.fe_xml_service import generate_electronic_invoice_xml
 from services.fe_signer_service import sign_xml_xades_bes
 from services.fe_hacienda_service import get_hacienda_token, send_to_hacienda, check_hacienda_status
 from services.fe_pdf_service import generate_electronic_document_pdf
+from services.fe_catalogos import (
+    CONDICIONES_VENTA, MEDIOS_PAGO, es_condicion_credito, porcentaje_tarifa, codigo_tarifa_por_porcentaje
+)
 
 
 class EmissionError(ValueError):
@@ -60,8 +63,17 @@ def emitir_comprobante(company_id: str, body: dict, actor: str, db_path=None) ->
         raise EmissionError("El comprobante debe contener al menos una línea de producto o servicio")
 
     cond_venta = str(body.get('condicion_venta') or '01').strip()
+    if cond_venta not in CONDICIONES_VENTA:
+        raise EmissionError(f"Condición de venta '{cond_venta}' no es válida en el catálogo oficial v4.4")
     medio_pago = str(body.get('medio_pago') or '01').strip()
-    plazo_credito = int(body.get('plazo_credito') or 0) if cond_venta == '06' else 0
+    if medio_pago not in MEDIOS_PAGO:
+        raise EmissionError(f"Medio de pago '{medio_pago}' no es válido en el catálogo oficial v4.4")
+    if es_condicion_credito(cond_venta):
+        plazo_credito = int(body.get('plazo_credito') or 0)
+        if plazo_credito <= 0:
+            plazo_credito = 30  # el XML v4.4 exige PlazoCredito en ventas a crédito
+    else:
+        plazo_credito = 0
     moneda = str(body.get('moneda') or 'CRC').strip().upper()
     tipo_cambio = float(body.get('tipo_cambio') or 1.0)
 
@@ -163,8 +175,22 @@ def emitir_comprobante(company_id: str, body: dict, actor: str, db_path=None) ->
             monto_linea = round(cant * pu, 2)
             subtotal_linea = round(monto_linea - desc, 2)
 
-            iva_cod = str(l.get('tarifa_iva_codigo') or ('04' if (l.get('tarifa_iva_porcentaje') == 4.0 or l.get('tarifa_iva') == 4.0) else '08')).strip()
-            iva_pct = float(l.get('tarifa_iva_porcentaje') if l.get('tarifa_iva_porcentaje') is not None else (l.get('tarifa_iva') if l.get('tarifa_iva') is not None else (13.0 if iva_cod == '08' else 0.0)))
+            # Tarifa IVA: el código oficial v4.4 manda y de él se obtiene el porcentaje real.
+            # (El formulario envía solo el código; antes una tarifa reducida se calculaba como 0%.)
+            iva_cod_in = str(l.get('tarifa_iva_codigo') or '').strip()
+            if iva_cod_in:
+                iva_pct = porcentaje_tarifa(iva_cod_in)
+                if iva_pct is None:
+                    raise EmissionError(f"Línea {idx}: el código de tarifa IVA '{iva_cod_in}' no existe en el catálogo oficial v4.4")
+                iva_cod = iva_cod_in
+            else:
+                pct_in = l.get('tarifa_iva_porcentaje')
+                if pct_in is None:
+                    pct_in = l.get('tarifa_iva')
+                iva_pct = float(pct_in) if pct_in is not None else 13.0
+                iva_cod = codigo_tarifa_por_porcentaje(iva_pct)
+                if iva_cod is None:
+                    raise EmissionError(f"Línea {idx}: la tarifa de IVA {iva_pct}% no corresponde a ninguna tarifa vigente")
             monto_imp = round(subtotal_linea * (iva_pct / 100.0), 2)
             tot_linea = round(subtotal_linea + monto_imp, 2)
 
@@ -424,8 +450,8 @@ def emitir_comprobante(company_id: str, body: dict, actor: str, db_path=None) ->
                 l['tarifa_iva_codigo'], l['tarifa_iva_porcentaje'], l['monto_impuesto'], l['total_linea']
             ))
 
-        # 12. Cuenta por Cobrar automática si es a crédito ('06') (referencia a electronic_documents existente)
-        if cond_venta == '06' and total_comprobante > 0:
+        # 12. Cuenta por Cobrar automática si es a crédito (02, 08 o 10) (referencia a electronic_documents existente)
+        if es_condicion_credito(cond_venta) and total_comprobante > 0:
             ar_id = str(uuid.uuid4())
             f_venc = (ahora + timedelta(days=plazo_credito)).strftime('%Y-%m-%d')
             conn.execute("""
@@ -523,8 +549,9 @@ def list_documents(company_id: str, tipo: str = None, estado: str = None,
     with database.get_db() as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM electronic_documents WHERE {where_sql}", params).fetchone()[0]
         rows = conn.execute(f"""
-            SELECT id, company_id, customer_id, customer_nombre, customer_identificacion,
+            SELECT id, company_id, customer_id, customer_nombre, customer_identificacion, customer_email,
                    tipo_documento, consecutivo, clave_numerica, fecha_emision, moneda,
+                   condicion_venta, medio_pago,
                    total_comprobante, estado_comprobante, hacienda_mensaje, created_at
             FROM electronic_documents
             WHERE {where_sql}

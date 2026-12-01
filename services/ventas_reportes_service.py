@@ -8,7 +8,7 @@ import csv
 from datetime import datetime, date
 from typing import Dict, Any, List, Optional
 import db as database
-
+from services.fe_catalogos import CONDICIONES_CREDITO
 
 def _date_clause(field: str, start: Optional[str], end: Optional[str], params: list) -> str:
     clause = ""
@@ -204,13 +204,13 @@ def get_ventas_periodo_report(
         mp = item.get('medio_pago', '01')
         cond = item.get('condicion_venta', '01')
 
-        if cond == '02':
+        if cond in CONDICIONES_CREDITO:
             por_medio_pago['credito'] += tot
         elif mp == '01':
             por_medio_pago['efectivo'] += tot
         elif mp == '02':
             por_medio_pago['tarjeta'] += tot
-        elif mp in ('04', 'sinpe', 'transferencia'):
+        elif mp in ('04', '06', '07', 'sinpe', 'transferencia'):
             por_medio_pago['transferencia'] += tot
         else:
             por_medio_pago['otros'] += tot

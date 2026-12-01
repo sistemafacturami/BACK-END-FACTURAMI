@@ -12,6 +12,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
 
 from services.fe_clave_service import TIPOS_COMPROBANTE, SITUACIONES
+from services.fe_catalogos import CONDICIONES_VENTA
 
 
 def _fmt(val):
@@ -122,7 +123,7 @@ def generate_electronic_document_pdf(doc_data: dict, emisor_data: dict, receptor
     clave = doc_data.get('clave_numerica') or ''
     fecha = doc_data.get('fecha_emision') or ''
     cond_venta = doc_data.get('condicion_venta') or '01'
-    cond_label = 'Crédito' if cond_venta == '06' else 'Contado'
+    cond_label = CONDICIONES_VENTA.get(str(cond_venta).strip(), 'Contado')
 
     doc_meta_html = f"<font color='#0d9488'><b>{tipo_nom}</b></font><br/>"
     doc_meta_html += f"<b>Consecutivo:</b> {consecutivo}<br/>"

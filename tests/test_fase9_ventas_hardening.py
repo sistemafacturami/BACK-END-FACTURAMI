@@ -183,10 +183,10 @@ class TestFase9VentasHardening(unittest.TestCase):
 
     def test_04_nota_credito_sincroniza_cuentas_por_cobrar(self):
         """Verifica que la emisión de una NC reduzca automáticamente el saldo de la CxC o la marque como anulada."""
-        # Factura a Crédito ('06') por ₡10,000 + IVA (₡11,300)
+        # Factura a Crédito ('02') por ₡10,000 + IVA (₡11,300)
         f = emission_service.emitir_comprobante('3101888999', {
             'tipo_documento': '01',
-            'condicion_venta': '06',
+            'condicion_venta': '02',
             'plazo_credito': 30,
             'customer_nombre': 'Cliente Crédito SA',
             'lineas': [{'descripcion': 'Mercancía al Crédito', 'cantidad': 1, 'precio_unitario': 10000, 'codigo_cabys': '1234567890123'}]

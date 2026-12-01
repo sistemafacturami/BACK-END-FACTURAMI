@@ -166,17 +166,17 @@ class TestFase7VentasContabilidad(unittest.TestCase):
             'tipo_identificacion': '02',
             'identificacion': '3101999999',
             'nombre': 'Cliente Crédito S.A.',
-            'condicion_venta_default': '06',
+            'condicion_venta_default': '02',
             'plazo_credito_dias': 30
         })
         cust_id = r_cli.get_json()['data']['id']
 
-        # Emitir factura a crédito (condición '06')
+        # Emitir factura a crédito (condición oficial '02')
         r_emit = self.c.post('/api/ventas/documents', headers=self.h_a, json={
             'company_id': '3101111111',
             'customer_id': cust_id,
             'tipo_documento': '01',
-            'condicion_venta': '06', # Crédito
+            'condicion_venta': '02', # Crédito
             'plazo_credito': 30,
             'lineas': [{
                 'descripcion': 'Consultoría Empresarial',
@@ -337,7 +337,7 @@ class TestFase7VentasContabilidad(unittest.TestCase):
         r_fac = self.c.post('/api/ventas/documents', headers=self.h_a, json={
             'company_id': '3101111111',
             'tipo_documento': '01',
-            'condicion_venta': '06',
+            'condicion_venta': '02',
             'lineas': [{
                 'descripcion': 'Lote de productos a crédito',
                 'codigo_cabys': '1234567890123',

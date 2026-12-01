@@ -160,10 +160,10 @@ class TestFase5VentasFacturacion(unittest.TestCase):
 
         xml = generate_electronic_invoice_xml(doc_data, emisor, receptor, lineas)
         self.assertIn('<FacturaElectronica', xml)
-        self.assertIn('xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.3/facturaElectronica"', xml)
+        self.assertIn('xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica"', xml)
         self.assertIn('<Clave>50618112600310111111100100001010000000001112345678</Clave>', xml)
         self.assertIn('<NumeroConsecutivo>00100001010000000001</NumeroConsecutivo>', xml)
-        self.assertIn('<CodigoActividad>620100</CodigoActividad>', xml)
+        self.assertIn('<CodigoActividadEmisor>620100</CodigoActividadEmisor>', xml)
         self.assertIn('<TotalVenta>100000.00</TotalVenta>', xml)
         self.assertIn('<TotalImpuesto>13000.00</TotalImpuesto>', xml)
         self.assertIn('<TotalComprobante>113000.00</TotalComprobante>', xml)
@@ -280,12 +280,12 @@ class TestFase5VentasFacturacion(unittest.TestCase):
         })
         cli_id = r_cli.get_json()['data']['id']
 
-        # Emitir factura a crédito (condición '06', plazo 30 días)
+        # Emitir factura a crédito (condición oficial '02', plazo 30 días)
         r = self.c.post('/api/ventas/documents', headers=self.h_a, json={
             'company_id': '3101111111',
             'tipo_documento': '01',
             'customer_id': cli_id,
-            'condicion_venta': '06',
+            'condicion_venta': '02',
             'plazo_credito': 30,
             'lineas': [{
                 'cantidad': 2,

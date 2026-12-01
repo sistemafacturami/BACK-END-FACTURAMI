@@ -8,6 +8,7 @@ import json
 import uuid
 from datetime import date, datetime
 import db as database
+from services.fe_catalogos import MEDIOS_PAGO
 
 
 VENTAS_SCHEMA_SQL = """
@@ -510,7 +511,7 @@ CREATE INDEX IF NOT EXISTS idx_asiento_lineas_asiento ON asiento_lineas(asiento_
 """
 
 DEFAULT_CR_TAX_RATES = [
-    ('01', 'Tarifa 0% (Exento)', 0.0),
+    ('01', 'Tarifa 0% (Art. 32 num. 1 RLIVA)', 0.0),
     ('02', 'Tarifa reducida 1% (Canasta Básica / Agropecuario)', 1.0),
     ('03', 'Tarifa reducida 2% (Medicamentos / Educación)', 2.0),
     ('04', 'Tarifa reducida 4% (Servicios de Salud / Boletos Aéreos)', 4.0),
@@ -519,16 +520,11 @@ DEFAULT_CR_TAX_RATES = [
     ('07', 'Transitorio 8%', 8.0),
     ('08', 'Tarifa general 13%', 13.0),
     ('09', 'Tarifa reducida 0.5%', 0.5),
+    ('10', 'Tarifa exenta', 0.0),
+    ('11', 'Tarifa 0% sin derecho a crédito', 0.0),
 ]
 
-MEDIO_PAGO_LABELS = {
-    '01': 'Efectivo',
-    '02': 'Tarjeta',
-    '03': 'Cheque',
-    '04': 'Transferencia / SINPE',
-    '05': 'Recaudado por terceros',
-    '99': 'Otros',
-}
+MEDIO_PAGO_LABELS = dict(MEDIOS_PAGO)
 
 
 def init_ventas_schema(db_path=None):
@@ -936,7 +932,7 @@ def get_dashboard_stats(
 
         # G) Ventas de contado frente a ventas a crédito
         rows_cond = conn.execute(f"""
-            SELECT CASE WHEN ed.condicion_venta = '02' THEN 'Crédito' ELSE 'Contado' END AS condicion,
+            SELECT CASE WHEN ed.condicion_venta IN ('02','08','10') THEN 'Crédito' ELSE 'Contado' END AS condicion,
                    COALESCE(SUM(ed.total_comprobante), 0) AS monto
             FROM electronic_documents ed
             WHERE {where_sql} AND {valid_sale_filter}
