@@ -16393,7 +16393,7 @@
       const G = (t) => `<div class="fd104-grp">${t}</div>`;
       const T = (l, id) => `<div class="fd104-tot"><label>${l}</label><span class="fd-val" id="d_${id}">0.00</span></div>`;
       // Section 1 — Ventas
-      const vr = [{ r: '0.5%', id: 'v05', p: .005 }, { r: '1%', id: 'v1', p: .01 }, { r: '2%', id: 'v2', p: .02 }, { r: '3%', id: 'v3', p: .03 }, { r: '4%', id: 'v4', p: .04 }, { r: '4%', id: 'v4e', p: .04, lbl: 'Tarifa 4% (Servicios aéreos internacionales exclusivos)' }, { r: '13%', id: 'v13', p: .13 }];
+      const vr = [{ r: '0.5%', id: 'v05', p: .005 }, { r: '1%', id: 'v1', p: .01 }, { r: '2%', id: 'v2', p: .02 }, { r: '3%', id: 'v3', p: .03 }, { r: '4%', id: 'v4', p: .04 }, { r: '4%', id: 'v4e', p: .04, lbl: 'Tarifa 4% (Servicios aéreos internacionales exclusivos)' }, { r: '8%', id: 'v8', p: .08 }, { r: '13%', id: 'v13', p: .13 }];
       let s1 = '';
       vr.forEach(v => { s1 += G(v.lbl || 'Tarifa ' + v.r); s1 += I('Total ventas a ' + v.r, v.id + '_b'); s1 += I('Monto de impuesto a ' + v.r, v.id + '_i', true); });
       s1 += G('Otras ventas sin IVA con derecho a crédito pleno');
@@ -16414,7 +16414,7 @@
       s2 += '<div class="fd104-sel">Quiero realizar el pago diferido del impuesto por ventas a crédito del periodo: <span class="fd-link" onclick="this.textContent=this.textContent===\'No lo utilizaré\'?\'Sí lo utilizaré\':\'No lo utilizaré\'">No lo utilizaré</span></div>';
       s2 += '<div class="fd104-info">Compras y cálculo de proporcionalidad</div>';
       s2 += '<div class="fd104-sel">Conoce a qué tipo de ventas destinó las compras: <span class="fd-link blue" onclick="this.textContent=this.textContent===\'Sí lo conozco\'?\'No lo conozco\':\'Sí lo conozco\'">Sí lo conozco</span></div>';
-      const cr = [{ r: '0.5%', id: 'c05', p: .005, first: true }, { r: '1%', id: 'c1', p: .01 }, { r: '2%', id: 'c2', p: .02 }, { r: '3%', id: 'c3', p: .03 }, { r: '4%', id: 'c4', p: .04 }, { r: '13%', id: 'c13', p: .13 }];
+      const cr = [{ r: '0.5%', id: 'c05', p: .005, first: true }, { r: '1%', id: 'c1', p: .01 }, { r: '2%', id: 'c2', p: .02 }, { r: '3%', id: 'c3', p: .03 }, { r: '4%', id: 'c4', p: .04 }, { r: '8%', id: 'c8', p: .08 }, { r: '13%', id: 'c13', p: .13 }];
       s2 += G('Compras totales del periodo');
       cr.forEach(c => { if (!c.first) s2 += G('Compras a ' + c.r); s2 += I('Total importe compras a ' + c.r, c.id + '_t'); s2 += I('Importe compras a ' + c.r + ' identificadas', c.id + '_d'); s2 += I('Impuesto soportado a ' + c.r, c.id + '_i', true); });
       s2 += I('Compras sin IVA soportado o no acreditable', 'c_siva');
@@ -16433,8 +16433,8 @@
       el.innerHTML = `<div class="fd104">
     <div style="background:var(--white);border:1px solid var(--cream3);border-radius:var(--r2);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)">
       <div class="d150-head"><div>
-        <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Formulario oficial</div>
-        <div style="font-family:var(--ff);font-size:20px;font-weight:600">Declaración de IVA</div>
+        <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Formulario oficial TRIBU-CR</div>
+        <div style="font-family:var(--ff);font-size:20px;font-weight:600">Declaración D-150 IVA</div>
         <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:3px">Impuesto al Valor Agregado · ${per}</div>
       </div>
       <div style="text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
@@ -16452,17 +16452,26 @@
     </div>
     <div id="d150p-ventas"><div class="fd104-sec" style="border-radius:0 0 var(--r2) var(--r2)"><div class="fd104-hd">150 - Impuesto al valor agregado</div>${s1}</div></div>
     <div id="d150p-compras" style="display:none"><div class="fd104-sec" style="border-radius:0 0 var(--r2) var(--r2)"><div class="fd104-hd">Compras y Proporcionalidad</div>${s2}</div></div>
+    <div class="fd104-sec" style="margin-top:16px">
+      <div class="fd104-hd">Liquidación del Impuesto D-150 (TRIBU-CR)</div>
+      <div class="fd104-r"><label>Total Débito Fiscal (IVA en Ventas)</label><span class="fd-val" id="d_liq_deb">0,00</span></div>
+      <div class="fd104-r"><label>Total Impuesto Soportado (Compras + Gastos)</label><span class="fd-val" id="d_liq_sop">0,00</span></div>
+      <div class="fd104-r"><label>Factor de Proporcionalidad Aplicable (Art. 32 LIVA)</label><span class="fd-val" id="d_liq_prop">100,00%</span></div>
+      <div class="fd104-r"><label>Total Crédito Fiscal Acreditable (-)</label><span class="fd-val" id="d_liq_cred" style="color:var(--green);font-weight:700">0,00</span></div>
+      <div class="fd104-tot" id="d_liq_neto_row" style="background:var(--surface-dark, #0f172a);border-radius:0 0 var(--r2) var(--r2)"><label id="d_liq_neto_lbl" style="color:#fff;font-size:14px">Impuesto Neto a Pagar</label><span class="fd-val" id="d_liq_neto" style="color:#34d399;font-size:16px">0,00</span></div>
+    </div>
   </div>`;
       // ── Auto-populate from Ingresos, Compras, Gastos ──
       const setF = (id, val) => { const e = document.getElementById('d_' + id); if (e) e.value = fmFormatNumEspacios(val, 2, 2); };
-      const agg = (keys) => { const t = { c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0, ex: 0, ns: 0 }; keys.forEach(k => { if (!MODS[k]) return; filterRows(MODS[k].rows).forEach(r => { const s = getS(r.tipo); t.c05 += (r.c05 || 0) * s; t.c1 += (r.c1 || 0) * s; t.c2 += (r.c2 || 0) * s; t.c4 += (r.c4 || 0) * s; t.c8 += (r.c8 || 0) * s; t.c13 += (r.c13 || 0) * s; t.ex += (r.ex || 0) * s; t.ns += (r.ns || 0) * s; }); }); return t; };
-      // Ventas ← Ingresos
+      const agg = (keys) => { const t = { c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0, ex: 0, ns: 0 }; keys.forEach(k => { if (!MODS[k]) return; filterRows(MODS[k].rows).forEach(r => { const s = getS(r.tipo); t.c05 += (parseFloat(r.c05) || 0) * s; t.c1 += (parseFloat(r.c1) || 0) * s; t.c2 += (parseFloat(r.c2) || 0) * s; t.c4 += (parseFloat(r.c4) || 0) * s; t.c8 += (parseFloat(r.c8) || 0) * s; t.c13 += (parseFloat(r.c13) || 0) * s; t.ex += (parseFloat(r.ex) || 0) * s; t.ns += (parseFloat(r.ns) || 0) * s; }); }); return t; };
+      // Ventas ← Ingresos (exentas/no sujetas sin crédito por defecto para coherencia con Proporcionalidad Art. 32)
       const v = agg(['ingresos']);
-      setF('v05_b', v.c05); setF('v1_b', v.c1); setF('v2_b', v.c2); setF('v4_b', v.c4); setF('v13_b', v.c13);
-      setF('v_excp', v.ex); setF('v_nscp', v.ns);
+      setF('v05_b', v.c05); setF('v1_b', v.c1); setF('v2_b', v.c2); setF('v4_b', v.c4); setF('v8_b', v.c8); setF('v13_b', v.c13);
+      setF('v_exsc', v.ex); setF('v_nssc', v.ns);
       // Compras ← Compras + Gastos
       const c = agg(['compras', 'gastos']);
-      setF('c05_t', c.c05); setF('c1_t', c.c1); setF('c2_t', c.c2); setF('c4_t', c.c4); setF('c13_t', c.c13);
+      setF('c05_t', c.c05); setF('c1_t', c.c1); setF('c2_t', c.c2); setF('c4_t', c.c4); setF('c8_t', c.c8); setF('c13_t', c.c13);
+      setF('c05_d', c.c05); setF('c1_d', c.c1); setF('c2_d', c.c2); setF('c4_d', c.c4); setF('c8_d', c.c8); setF('c13_d', c.c13);
       setF('c_exen', c.ex); setF('c_nsuj', c.ns);
       d150Calc();
     }
@@ -16475,18 +16484,36 @@
       });
     }
     function d150Calc() {
-      const gv = id => { const e = document.getElementById('d_' + id); return e ? parseFloat(e.value.replace(/,/g, '')) || 0 : 0; };
+      const gv = id => { const e = document.getElementById('d_' + id); return e ? fmParseNum(e.value) : 0; };
       const sv = (id, val) => { const e = document.getElementById('d_' + id); if (!e) return; const s = fmFormatNumEspacios(val, 2, 2); if (e.tagName === 'INPUT') e.value = s; else e.textContent = s; };
-      const vr = [{ id: 'v05', p: .005 }, { id: 'v1', p: .01 }, { id: 'v2', p: .02 }, { id: 'v3', p: .03 }, { id: 'v4', p: .04 }, { id: 'v4e', p: .04 }, { id: 'v13', p: .13 }];
+      const vr = [{ id: 'v05', p: .005 }, { id: 'v1', p: .01 }, { id: 'v2', p: .02 }, { id: 'v3', p: .03 }, { id: 'v4', p: .04 }, { id: 'v4e', p: .04 }, { id: 'v8', p: .08 }, { id: 'v13', p: .13 }];
       let vtG = 0, vtGr = 0, vtI = 0;
       vr.forEach(v => { const b = gv(v.id + '_b'), imp = b * v.p; sv(v.id + '_i', imp); vtG += b; vtGr += b; vtI += imp; });
+      const vConCred = vtGr + gv('v_excp') + gv('v_eocp') + gv('v_nscp');
       ['v_excp', 'v_eocp', 'v_nscp', 'v_exsc', 'v_eosc', 'v_nssc', 'v_bkex'].forEach(f => vtG += gv(f));
       sv('vt_gen', vtG); sv('vt_grav', vtGr); sv('vt_imp', vtI);
-      const cr = [{ id: 'c05', p: .005 }, { id: 'c1', p: .01 }, { id: 'c2', p: .02 }, { id: 'c3', p: .03 }, { id: 'c4', p: .04 }, { id: 'c13', p: .13 }];
+      const cr = [{ id: 'c05', p: .005 }, { id: 'c1', p: .01 }, { id: 'c2', p: .02 }, { id: 'c3', p: .03 }, { id: 'c4', p: .04 }, { id: 'c8', p: .08 }, { id: 'c13', p: .13 }];
       let ctT = 0, ctId = 0, ctIs = 0;
       cr.forEach(c => { const t = gv(c.id + '_t'), d = gv(c.id + '_d'), imp = t * c.p; sv(c.id + '_i', imp); ctT += t; ctId += d; ctIs += imp; });
       let ctS = 0;['c_siva', 'c_oreg', 'c_exen', 'c_nsuj', 'c_auto', 'c_a19', 'c_esp'].forEach(f => { const v = gv(f); ctS += v; ctT += v; });
       sv('ct_tot', ctT); sv('ct_siva', ctS); sv('ct_civa', ctT - ctS); sv('ct_iden', ctId); sv('ct_isop', ctIs);
+
+      // Liquidación Neta D-150 con Proporcionalidad (Art. 32 LIVA)
+      const factorProp = vtG > 0 ? Math.min(1, Math.max(0, vConCred / vtG)) : 1;
+      const ivaAcred = ctIs * factorProp;
+      const saldoNeto = vtI - ivaAcred;
+      sv('liq_deb', vtI);
+      sv('liq_sop', ctIs);
+      const propEl = document.getElementById('d_liq_prop');
+      if (propEl) propEl.textContent = fmFormatNumEspacios(factorProp * 100, 2, 2) + '%';
+      sv('liq_cred', ivaAcred);
+      const netoLbl = document.getElementById('d_liq_neto_lbl');
+      const netoEl = document.getElementById('d_liq_neto');
+      if (netoLbl) netoLbl.textContent = saldoNeto >= -0.005 ? 'Impuesto Neto a Pagar (D-150)' : 'Saldo a Favor del Contribuyente (Crédito Fiscal)';
+      if (netoEl) {
+        netoEl.textContent = fmFormatNumEspacios(Math.abs(saldoNeto), 2, 2);
+        netoEl.style.color = saldoNeto >= -0.005 ? '#fbbf24' : '#34d399';
+      }
     }
 
     // ── REPORTE D-105 (Régimen Tributación Simplificada) ──────────
@@ -16605,7 +16632,7 @@
     function d105BlurInp(el) { let v = fmParseNum(el.value); el.value = fmFormatNumEspacios(v, 2, 2); d105Calc(); }
     function d105BlurF(el) { let v = parseFloat(el.value) || 0; el.value = v.toFixed(2); d105Calc(); }
     function d105Calc() {
-      const gv = id => { const e = document.getElementById(id); return e ? parseFloat(e.value.replace(/,/g, '')) || 0 : 0; };
+      const gv = id => { const e = document.getElementById(id); return e ? fmParseNum(e.value) : 0; };
       const sv = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = fmFormatNumEspacios(val, 2, 2); };
       const ctot = gv('d105_cgr');
       sv('d105_ctot', ctot);
@@ -16623,7 +16650,7 @@
 
     function d113Blur(el) { let v = fmParseNum(el.value); el.value = fmFormatNumEspacios(v, 2, 2); d113Calc(); }
     function d113Calc() {
-      const gv = id => { const e = document.getElementById(id); return e ? parseFloat(e.value.replace(/,/g, '')) || 0 : 0; };
+      const gv = id => { const e = document.getElementById(id); return e ? fmParseNum(e.value) : 0; };
       const sv = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = fmFormatNumEspacios(val, 2, 2); };
       const total = gv('d113_1') + gv('d113_2') + gv('d113_3') + gv('d113_4') + gv('d113_5') + gv('d113_6');
       sv('d113_rcm', total);
@@ -16671,7 +16698,7 @@
 
     function d116Blur(el) { let v = fmParseNum(el.value); el.value = fmFormatNumEspacios(v, 2, 2); d116Calc(); }
     function d116Calc() {
-      const gv = id => { const e = document.getElementById(id); return e ? parseFloat(e.value.replace(/,/g, '')) || 0 : 0; };
+      const gv = id => { const e = document.getElementById(id); return e ? fmParseNum(e.value) : 0; };
       const sv = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = fmFormatNumEspacios(val, 2, 2); };
       const g123 = gv('d116_1') + gv('d116_2') + gv('d116_3');
       const g4 = gv('d116_4');
@@ -16728,9 +16755,65 @@
       d116Calc();
     }
 
-    function d101Blur(el) { let v = fmParseNum(el.value); el.value = fmFormatNumEspacios(v, 2, 2); d101Calc(); }
-    function d101Calc() {
-      const gv = id => { const e = document.getElementById('c' + id); return e ? parseFloat(e.value.replace(/,/g, '')) || 0 : 0; };
+    // Cálculo oficial Impuesto sobre la Renta Costa Rica (Ley N° 7092 · Decreto Ejecutivo N° 45333-H — 2026)
+    function fmCalcularISRCostaRica(rentaNeta, rentaBruta, tipoCliente = 'PJ') {
+      const rn = Number(rentaNeta) || 0;
+      const rb = Number(rentaBruta) || 0;
+      if (rn <= 0) return { impuesto: 0, regimen: 'Sin impuesto (Renta Neta ≤ 0)' };
+
+      if (String(tipoCliente).toUpperCase() === 'PF') {
+        let imp = 0;
+        const tramosPF = [
+          [6244000, 8329000, 0.10],
+          [8329000, 10414000, 0.15],
+          [10414000, 20872000, 0.20],
+          [20872000, Infinity, 0.25]
+        ];
+        tramosPF.forEach(([min, max, rate]) => {
+          if (rn > min) imp += (Math.min(rn, max) - min) * rate;
+        });
+        return {
+          impuesto: Math.round(imp * 100) / 100,
+          regimen: 'Persona Física Lucrativa 2026 (Decreto 45333-H: 0%/10%/15%/20%/25%)'
+        };
+      }
+
+      if (rb > 119174000) {
+        return {
+          impuesto: Math.round(rn * 0.30 * 100) / 100,
+          regimen: 'Persona Jurídica 2026 — Tarifa general 30% (Renta Bruta > ₡119 174 000)'
+        };
+      }
+
+      let imp = 0;
+      const tramosPJ = [
+        [0, 5621000, 0.05],
+        [5621000, 8433000, 0.10],
+        [8433000, 11243000, 0.15],
+        [11243000, Infinity, 0.20]
+      ];
+      tramosPJ.forEach(([min, max, rate]) => {
+        if (rn > min) imp += (Math.min(rn, max) - min) * rate;
+      });
+      return {
+        impuesto: Math.round(imp * 100) / 100,
+        regimen: 'Persona Jurídica Pyme 2026 (Decreto 45333-H: 5%/10%/15%/20%)'
+      };
+    }
+
+    let _d101ManualISR = false;
+    function d101ResetAutoISR() {
+      _d101ManualISR = false;
+      d101Calc(true);
+    }
+    function d101Blur(el) {
+      if (el && el.id === 'c47') _d101ManualISR = true;
+      let v = fmParseNum(el.value);
+      el.value = fmFormatNumEspacios(v, 2, 2);
+      d101Calc(el && el.id !== 'c47');
+    }
+    function d101Calc(allowAutoISR = true) {
+      const gv = id => { const e = document.getElementById('c' + id); return e ? fmParseNum(e.value) : 0; };
       const sv = (id, val) => { const e = document.getElementById('c' + id); if (e) e.textContent = fmFormatNumEspacios(val, 2, 2); };
 
       const c24 = gv('20') + gv('21') + gv('22') + gv('23');
@@ -16748,6 +16831,20 @@
 
       const c46 = c35 - c45;
       sv('46', c46);
+
+      // Cálculo automático de Impuesto sobre la Renta (Casilla 47) según tramos vigentes CR
+      const tipoCl = (typeof activeClient !== 'undefined' && activeClient && activeClient.type) ? activeClient.type : 'PJ';
+      const isrInfo = fmCalcularISRCostaRica(c46, c35, tipoCl);
+      const e47 = document.getElementById('c47');
+      if (allowAutoISR && !_d101ManualISR && e47) {
+        e47.value = fmFormatNumEspacios(isrInfo.impuesto, 2, 2);
+      }
+      const regNote = document.getElementById('d101_regimen_note');
+      if (regNote) {
+        regNote.textContent = _d101ManualISR
+          ? `Editado manualmente · Referencia automática: ₡${fmFormatNumEspacios(isrInfo.impuesto, 2, 2)} (${isrInfo.regimen})`
+          : `Cálculo automático · ${isrInfo.regimen}`;
+      }
 
       const c49 = gv('47') + gv('48');
       sv('49', c49);
@@ -16769,17 +16866,19 @@
     }
     function renderD101() {
       const el = document.getElementById('d101-content'); if (!el) return;
+      _d101ManualISR = false;
       const anio = document.getElementById('anioSel').value;
-      const r = (id, lbl, isTot = false, val = '0.00', extra = '') => {
+      const r = (id, lbl, isTot = false, val = '0,00', extra = '') => {
         if (isTot) return `<div class="fd104-tot" style="${extra}"><label>${lbl}</label><span class="fd-val" id="c${id}">${val}</span></div>`;
-        return `<div class="fd104-r"><label>${lbl}</label><input class="fd-inp" id="c${id}" type="text" value="0.00" oninput="d101Calc()" onblur="d101Blur(this)"/></div>`;
+        const onInp = id === 47 ? `_d101ManualISR=true;d101Calc(false)` : `d101Calc(true)`;
+        return `<div class="fd104-r"><label>${lbl}</label><input class="fd-inp" id="c${id}" type="text" value="0,00" oninput="${onInp}" onblur="d101Blur(this)"/></div>`;
       };
       el.innerHTML = `<div class="fd104" style="max-width:800px">
     <div style="background:var(--white);border:1px solid var(--cream3);border-radius:var(--r2);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)">
       <div class="d150-head"><div>
-        <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Formulario oficial</div>
-        <div style="font-family:var(--ff);font-size:18px;font-weight:600">Declaración de Renta</div>
-        <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:3px">Impuesto sobre la Renta · ${anio}</div>
+        <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Formulario oficial TRIBU-CR</div>
+        <div style="font-family:var(--ff);font-size:18px;font-weight:600">Declaración D-101 Renta</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:3px">Impuesto sobre la Renta · Ejercicio Anual ${anio}</div>
       </div>
       <div style="text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
         <div><div style="font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.09em">Empresa</div><div style="font-size:14px;font-weight:600">${activeClient.name}</div></div>
@@ -16796,9 +16895,9 @@
       ${r(21, 'ACCIONES Y APORTES')}
       ${r(22, 'INVENTARIOS')}
       ${r(23, 'ACTIVOS FIJOS (NETOS)')}
-      ${r(24, 'TOTAL ACTIVO NETO', true, '0.00', 'background:var(--cream);color:var(--ink2)')}
+      ${r(24, 'TOTAL ACTIVO NETO', true, '0,00', 'background:var(--cream);color:var(--ink2)')}
       ${r(25, 'TOTAL PASIVO')}
-      ${r(26, 'CAPITAL NETO', true, '0.00', 'background:var(--cream)')}
+      ${r(26, 'CAPITAL NETO', true, '0,00', 'background:var(--cream)')}
       <div class="fd104-hd" style="margin-top:20px;border-top:1px solid var(--cream2);padding-top:20px">Ingresos</div>
       ${r(28, 'VENTA DE BIENES Y SERVICIOS')}
       ${r(29, 'COMISIONES')}
@@ -16807,20 +16906,24 @@
       ${r(32, 'ALQUILERES')}
       ${r(33, 'OTROS INGRESOS')}
       ${r(34, 'INGRESOS NO GRAVABLES')}
-      ${r(35, 'TOTAL RENTA BRUTA', true, '0.00', 'background:var(--cream)')}
+      ${r(35, 'TOTAL RENTA BRUTA', true, '0,00', 'background:var(--cream)')}
       <div class="fd104-hd" style="margin-top:20px;border-top:1px solid var(--cream2);padding-top:20px">Costos y Gastos</div>
       ${r(36, 'INVENTARIO INICIAL')}
       ${r(37, 'COMPRAS')}
       ${r(38, 'INVENTARIO FINAL')}
-      ${r(40, 'COSTO DE VENTAS', true, '0.00', 'color:var(--ink2);margin-bottom:8px')}
+      ${r(40, 'COSTO DE VENTAS', true, '0,00', 'color:var(--ink2);margin-bottom:8px')}
       ${r(41, 'GASTOS DE VENTAS Y ADMINISTRATIVOS')}
       ${r(42, 'DEPRECIACIONES, AMORTIZACION Y AGOTAMIENTO')}
       ${r(43, 'APORTE REGIMENES VOLUNTARIOS PENSION')}
       ${r(44, 'OTROS COSTOS Y GASTOS DEDUCIBLES')}
-      ${r(45, 'TOTAL COSTOS Y GASTOS DEDUCIBLES', true, '0.00', 'background:var(--cream)')}
+      ${r(45, 'TOTAL COSTOS Y GASTOS DEDUCIBLES', true, '0,00', 'background:var(--cream)')}
       <div class="fd104-hd" style="margin-top:20px;border-top:1px solid var(--cream2);padding-top:20px">Liquidación</div>
-      ${r(46, 'RENTA NETA', true, '0.00', 'font-weight:700')}
+      ${r(46, 'RENTA NETA', true, '0,00', 'font-weight:700')}
       ${r(47, 'IMPUESTO SOBRE LA RENTA')}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 20px 10px;font-size:11px;color:var(--blue);background:var(--cream)">
+        <span id="d101_regimen_note">Cálculo automático según tramos vigentes CR</span>
+        <button type="button" onclick="d101ResetAutoISR()" style="background:transparent;border:1px solid var(--blue);color:var(--blue);border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:600;cursor:pointer">↻ Recalcular ISR</button>
+      </div>
       ${r(48, 'IMPUESTO EXTRAORDINARIO')}
       ${r(49, 'SUBTOTAL IMPUESTO', true)}
       ${r(50, 'EXONERACION CONTRATO TURISTICO')}
@@ -16835,50 +16938,85 @@
       ${r(59, 'IMPUESTO DEL PERIODO', true)}
       ${r(60, 'RETENCION 2%')}
       ${r(61, 'OTRAS RETENCIONES')}
-      ${r(63, 'TOTAL IMPUESTO NETO', true, '0.00', 'font-weight:700')}
+      ${r(63, 'TOTAL IMPUESTO NETO', true, '0,00', 'font-weight:700')}
       ${r(64, 'INTERESES')}
       ${r(82, 'TOTAL DEUDA TRIBUTARIA', true)}
       ${r(83, 'SOLICITUD DE COMPENSACION')}
-      ${r(84, 'TOTAL DEUDA POR PAGAR', true, '0.00', 'background:var(--surface-dark, #0f172a);color:#34d399;border-radius:0 0 var(--r2) var(--r2)')}
+      ${r(84, 'TOTAL DEUDA POR PAGAR', true, '0,00', 'background:var(--surface-dark, #0f172a);color:#34d399;border-radius:0 0 var(--r2) var(--r2)')}
     </div>
   </div>`;
 
-      // Auto-fill Estado de Resultados in D-101
-      const dVars = getERVars();
-      const e28 = document.getElementById('c28');
-      if (e28) {
-        e28.value = fmFormatNumEspacios(dVars.v, 2, 2);
-        e28.classList.add('fd-inp-autofill');
-        e28.readOnly = true;
-      }
-      const e37 = document.getElementById('c37');
-      if (e37) {
-        e37.value = fmFormatNumEspacios(dVars.cmv, 2, 2);
-        e37.classList.add('fd-inp-autofill');
-        e37.readOnly = true;
-      }
-      const e41 = document.getElementById('c41');
-      if (e41) {
-        e41.value = fmFormatNumEspacios(dVars.go, 2, 2);
-        e41.classList.add('fd-inp-autofill');
-        e41.readOnly = true;
-      }
-      const e42 = document.getElementById('c42');
-      if (e42) {
-        e42.value = fmFormatNumEspacios(dVars.gastoDeprec || 0, 2, 2);
-        e42.classList.add('fd-inp-autofill');
-        e42.readOnly = true;
-      }
+      const setC = (id, val, markAuto = true) => {
+        const inp = document.getElementById('c' + id);
+        if (!inp) return;
+        inp.value = fmFormatNumEspacios(val || 0, 2, 2);
+        if (markAuto) inp.classList.add('fd-inp-autofill');
+      };
 
-      d101Calc();
+      // 1. Auto-fill Balance General en D-101 (Casillas 20–25) desde Activos y Pasivos
+      let sumCor = 0, invVal = 0, accVal = 0, sumNoCor = 0, sumIntan = 0, sumDepre = 0, totPas = 0;
+      if (typeof MODS !== 'undefined' && MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined' && typeof getAssetBalance === 'function') {
+        ACTIVOS_SCHEMA.cor.items.forEach(name => {
+          const b = getAssetBalance('cor', name);
+          if (name === 'INVENTARIOS') invVal += b;
+          else sumCor += b;
+        });
+        ACTIVOS_SCHEMA.no_cor.items.forEach(name => { sumNoCor += getAssetBalance('no_cor', name); });
+        ACTIVOS_SCHEMA.intan.items.forEach(name => {
+          const b = getAssetBalance('intan', name);
+          if (name === 'INVERSIONES EN ASOCIADAS' || name === 'INVERSIONES EN INSTRUMENTOS DE PATRIMONIO') accVal += b;
+          else sumIntan += b;
+        });
+        ACTIVOS_SCHEMA.depre.items.forEach(name => { sumDepre += getAssetBalance('depre', name); });
+      }
+      if (typeof MODS !== 'undefined' && MODS.pasivos && typeof PASIVOS_SCHEMA !== 'undefined' && typeof getPasivoBalance === 'function') {
+        PASIVOS_SCHEMA.pas_cor.items.forEach(name => { totPas += getPasivoBalance('pas_cor', name); });
+        PASIVOS_SCHEMA.pas_ncor.items.forEach(name => { totPas += getPasivoBalance('pas_ncor', name); });
+      }
+      if (typeof MODS !== 'undefined' && MODS.pasivos && Array.isArray(MODS.pasivos.financieros)) {
+        const fCorteAnual = `${anio}-12-31`;
+        MODS.pasivos.financieros.forEach(p => {
+          const fIni = p.fecha_inicio || p.fecha || '';
+          if (fIni && fIni > fCorteAnual) return;
+          if (p.estado !== 'cancelado') {
+            let amort = 0;
+            if (Array.isArray(p.pagos)) {
+              p.pagos.forEach(pg => {
+                if (pg.estado !== 'reversado' && pg.fecha && pg.fecha <= fCorteAnual) amort += (parseFloat(pg.monto_capital) || 0);
+              });
+            }
+            const prin = parseFloat(p.monto_principal) || 0;
+            const saldoCap = (amort > 0 || (Array.isArray(p.pagos) && p.pagos.length > 0))
+              ? Math.max(0, prin - amort)
+              : (p.saldo_capital_actual !== undefined ? (parseFloat(p.saldo_capital_actual) || 0) : prin);
+            totPas += saldoCap;
+          }
+        });
+      }
+      setC(20, sumCor);
+      setC(21, accVal);
+      setC(22, invVal);
+      setC(23, Math.max(0, (sumNoCor + sumIntan) - sumDepre));
+      setC(25, totPas);
+
+      // 2. Auto-fill Estado de Resultados ANUAL en D-101 (Casillas 28, 33, 37, 41, 42, 44)
+      const dVars = getERVars(false, true);
+      setC(28, dVars.v);
+      if (dVars.oi) setC(33, dVars.oi);
+      setC(37, dVars.cmv);
+      setC(41, dVars.go);
+      setC(42, dVars.gastoDeprec || 0);
+      if (dVars.gastoIntereses || dVars.og) setC(44, dVars.gastoIntereses || dVars.og);
+
+      d101Calc(true);
     }
 
     let utilNetaG = 0;
-    function getERVars(acumulado = false) {
+    function getERVars(acumulado = false, forzarAnual = false) {
       const anioEl = document.getElementById('anioSel');
       const mesEl = document.getElementById('mesSel');
       const anio = (anioEl && anioEl.value) ? anioEl.value : new Date().getFullYear().toString();
-      const mesStr = (mesEl && mesEl.value) ? mesEl.value : '';
+      const mesStr = (!forzarAnual && mesEl && mesEl.value) ? mesEl.value : '';
       const M_MAP = { 'Enero': '01', 'Febrero': '02', 'Marzo': '03', 'Abril': '04', 'Mayo': '05', 'Junio': '06', 'Julio': '07', 'Agosto': '08', 'Septiembre': '09', 'Octubre': '10', 'Noviembre': '11', 'Diciembre': '12' };
       const mes = M_MAP[mesStr] || ''; // '' = anual
       let v = 0, cmv = 0, go = 0;
@@ -30011,7 +30149,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
         const e = document.getElementById(id);
         if (!e) return 0;
         const valStr = e.tagName === 'INPUT' ? e.value : e.textContent;
-        return parseFloat(String(valStr).replace(/\s/g, '').replace(/,/g, '')) || 0;
+        return fmParseNum(valStr);
       };
 
       // Asegurar recálculo de estados financieros
@@ -30231,13 +30369,35 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       const ivaNoAcred = Math.round(ivaSopTotal - ivaAcred);
 
       // D-150 Declaración IVA
-      const d150_vt_gen = gv('d_vt_gen') || totIngresos;
-      const d150_vt_grav = gv('d_vt_grav') || gravadosIng;
-      const d150_vt_imp = gv('d_vt_imp') || ivaVentas;
-      const d150_ct_tot = gv('d_ct_tot') || (totsCom.tf + totsGas.tf);
-      const d150_ct_isop = gv('d_ct_isop') || ivaSopTotal;
-      const d150_ct_iden = gv('d_ct_iden') || ivaAcred;
+      const hasD150Dom = !!document.getElementById('d_vt_gen');
+      const d150_vt_gen = hasD150Dom ? gv('d_vt_gen') : totIngresos;
+      const d150_vt_grav = hasD150Dom ? gv('d_vt_grav') : gravadosIng;
+      const d150_vt_imp = hasD150Dom ? gv('d_vt_imp') : ivaVentas;
+      const d150_ct_tot = hasD150Dom ? gv('d_ct_tot') : (totsCom.tf + totsGas.tf);
+      const d150_ct_isop = hasD150Dom ? gv('d_ct_isop') : ivaSopTotal;
+      const d150_ct_iden = hasD150Dom ? gv('d_liq_cred') : ivaAcred;
       const d150_saldo = d150_vt_imp - d150_ct_iden;
+
+      // D-101 Declaración Renta (siempre anual o usando casillas activas del formulario D-101)
+      const erAnual = (typeof getERVars === 'function') ? getERVars(false, true) : d;
+      const hasD101Dom = !!document.getElementById('c28');
+      const d101_c24 = hasD101Dom ? gv('c24') : totActivos;
+      const d101_c25 = hasD101Dom ? gv('c25') : totPasivos;
+      const d101_c26 = hasD101Dom ? gv('c26') : totPatrimonio;
+      const d101_c28 = hasD101Dom ? gv('c28') : erAnual.v;
+      const d101_c33 = hasD101Dom ? (gv('c29') + gv('c30') + gv('c31') + gv('c32') + gv('c33') + gv('c34')) : (erAnual.oi || 0);
+      const d101_c35 = hasD101Dom ? gv('c35') : (d101_c28 + d101_c33);
+      const d101_c40 = hasD101Dom ? gv('c40') : erAnual.cmv;
+      const d101_c41 = hasD101Dom ? gv('c41') : erAnual.go;
+      const d101_c42 = hasD101Dom ? gv('c42') : (erAnual.gastoDeprec || 0);
+      const d101_c44 = hasD101Dom ? (gv('c43') + gv('c44')) : (erAnual.gastoIntereses || erAnual.og || 0);
+      const d101_c45 = hasD101Dom ? gv('c45') : (d101_c40 + d101_c41 + d101_c42 + d101_c44);
+      const d101_c46 = hasD101Dom ? gv('c46') : (d101_c35 - d101_c45);
+      const isrCalcObj = (typeof fmCalcularISRCostaRica === 'function')
+        ? fmCalcularISRCostaRica(d101_c46, d101_c35, cliente.type || 'PJ')
+        : { impuesto: 0, regimen: '' };
+      const d101_c47 = hasD101Dom ? gv('c47') : isrCalcObj.impuesto;
+      const d101_c84 = hasD101Dom ? gv('c84') : d101_c47;
 
       // D-105 Simplificado
       const d105_compras = gv('d105_cgr') || (totsCom.tf + totsGas.tf);
@@ -30271,6 +30431,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
         },
         prop: { gravados: gravadosIng, exentos: totsIng.ex, noSujetos: totsIng.ns, totalIng: totIngresos, factor, factorPct, ivaSop: ivaSopTotal, ivaAcred, ivaNoAcred },
         d150: { vtGen: d150_vt_gen, vtGrav: d150_vt_grav, vtImp: d150_vt_imp, ctTot: d150_ct_tot, ctIsop: d150_ct_isop, ctIden: d150_ct_iden, saldo: d150_saldo },
+        d101: { c24: d101_c24, c25: d101_c25, c26: d101_c26, c28: d101_c28, c33: d101_c33, c35: d101_c35, c40: d101_c40, c41: d101_c41, c42: d101_c42, c44: d101_c44, c45: d101_c45, c46: d101_c46, c47: d101_c47, c84: d101_c84, regimen: isrCalcObj.regimen },
         d105: { compras: d105_compras, fisr: d105_fisr, fiva: d105_fiva, isr: d105_isr, iva: d105_iva, deuda: d105_deuda },
         d113: { base: d113_base, imp: d113_imp },
         d116: { bruta: d116_bruta, gd: d116_gd, ri: d116_ri, imp: d116_imp }
@@ -31424,7 +31585,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
             <tbody>
               <tr class="fm-rep-section"><td colspan="3">SECCIÓN I — DÉBITO FISCAL POR OPERACIONES DE VENTA</td></tr>
               <tr><td class="fm-rep-item">Ventas gravadas a tarifa general 13%</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c13)}</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c13 * 0.13)}</td></tr>
-              <tr><td class="fm-rep-item">Ventas gravadas a tarifas reducidas (4%, 2%, 1%, 0.5%)</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c4 + data.ops.ing.tots.c2 + data.ops.ing.tots.c1 + data.ops.ing.tots.c05)}</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c4 * 0.04 + data.ops.ing.tots.c2 * 0.02 + data.ops.ing.tots.c1 * 0.01 + data.ops.ing.tots.c05 * 0.005)}</td></tr>
+              <tr><td class="fm-rep-item">Ventas gravadas a tarifas reducidas (8%, 4%, 2%, 1%, 0.5%)</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c8 + data.ops.ing.tots.c4 + data.ops.ing.tots.c2 + data.ops.ing.tots.c1 + data.ops.ing.tots.c05)}</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.c8 * 0.08 + data.ops.ing.tots.c4 * 0.04 + data.ops.ing.tots.c2 * 0.02 + data.ops.ing.tots.c1 * 0.01 + data.ops.ing.tots.c05 * 0.005)}</td></tr>
               <tr><td class="fm-rep-item">Ventas exentas y no sujetas con derecho a crédito</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.ex)}</td><td class="fm-rep-num">0,00</td></tr>
               <tr><td class="fm-rep-item">Ventas exentas y no sujetas sin derecho a crédito</td><td class="fm-rep-num">${fmtCRC(data.ops.ing.tots.ns)}</td><td class="fm-rep-num">0,00</td></tr>
               <tr class="fm-rep-subtot"><td colspan="2">TOTAL DÉBITO FISCAL GENERADO</td><td class="fm-rep-num" style="color:#2563eb;font-weight:700">${fmtCRC(data.d150.vtImp)}</td></tr>
@@ -31475,28 +31636,29 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
             </thead>
             <tbody>
               <tr class="fm-rep-section"><td colspan="3">I. INFORMACIÓN PATRIMONIAL / BALANCE GENERAL</td></tr>
-              <tr><td style="text-align:center">24</td><td class="fm-rep-item">TOTAL ACTIVO NETO</td><td class="fm-rep-num">${fmtCRC(data.bg.totActivos)}</td></tr>
-              <tr><td style="text-align:center">25</td><td class="fm-rep-item">TOTAL PASIVO</td><td class="fm-rep-num">${fmtCRC(data.bg.totPasivos)}</td></tr>
-              <tr class="fm-rep-subtot"><td style="text-align:center">26</td><td>CAPITAL NETO / PATRIMONIO</td><td class="fm-rep-num">${fmtCRC(data.bg.totPatrimonio)}</td></tr>
+              <tr><td style="text-align:center">24</td><td class="fm-rep-item">TOTAL ACTIVO NETO</td><td class="fm-rep-num">${fmtCRC(data.d101.c24)}</td></tr>
+              <tr><td style="text-align:center">25</td><td class="fm-rep-item">TOTAL PASIVO</td><td class="fm-rep-num">${fmtCRC(data.d101.c25)}</td></tr>
+              <tr class="fm-rep-subtot"><td style="text-align:center">26</td><td>CAPITAL NETO / PATRIMONIO</td><td class="fm-rep-num">${fmtCRC(data.d101.c26)}</td></tr>
 
-              <tr class="fm-rep-section"><td colspan="3">II. RENTA BRUTA (INGRESOS TOTALES)</td></tr>
-              <tr><td style="text-align:center">28</td><td class="fm-rep-item">Venta de bienes y prestación de servicios</td><td class="fm-rep-num">${fmtCRC(data.er.v)}</td></tr>
-              <tr><td style="text-align:center">33</td><td class="fm-rep-item">Otros ingresos operacionales y financieros</td><td class="fm-rep-num">${fmtCRC(data.er.oi)}</td></tr>
-              <tr class="fm-rep-subtot"><td style="text-align:center">35</td><td>TOTAL RENTA BRUTA</td><td class="fm-rep-num">${fmtCRC(data.er.v + data.er.oi)}</td></tr>
+              <tr class="fm-rep-section"><td colspan="3">II. RENTA BRUTA (INGRESOS TOTALES ANUALES)</td></tr>
+              <tr><td style="text-align:center">28</td><td class="fm-rep-item">Venta de bienes y prestación de servicios</td><td class="fm-rep-num">${fmtCRC(data.d101.c28)}</td></tr>
+              <tr><td style="text-align:center">33</td><td class="fm-rep-item">Otros ingresos operacionales y financieros</td><td class="fm-rep-num">${fmtCRC(data.d101.c33)}</td></tr>
+              <tr class="fm-rep-subtot"><td style="text-align:center">35</td><td>TOTAL RENTA BRUTA</td><td class="fm-rep-num">${fmtCRC(data.d101.c35)}</td></tr>
 
               <tr class="fm-rep-section"><td colspan="3">III. COSTOS Y GASTOS DEDUCIBLES</td></tr>
-              <tr><td style="text-align:center">40</td><td class="fm-rep-item">Costo de ventas (Compras y costos directos)</td><td class="fm-rep-num">${fmtCRC(data.er.cmv, true)}</td></tr>
-              <tr><td style="text-align:center">41</td><td class="fm-rep-item">Gastos administrativos y de comercialización</td><td class="fm-rep-num">${fmtCRC(data.er.go, true)}</td></tr>
-              <tr><td style="text-align:center">43</td><td class="fm-rep-item">Gasto por depreciación y amortización</td><td class="fm-rep-num">${fmtCRC(data.er.gastoDeprec, true)}</td></tr>
-              <tr><td style="text-align:center">44</td><td class="fm-rep-item">Otros gastos financieros</td><td class="fm-rep-num">${fmtCRC(data.er.og, true)}</td></tr>
-              <tr class="fm-rep-subtot"><td style="text-align:center">45</td><td>TOTAL COSTOS Y GASTOS DEDUCIBLES</td><td class="fm-rep-num">${fmtCRC(data.er.cmv + data.er.go + (data.er.gastoDeprec || 0) + data.er.og, true)}</td></tr>
+              <tr><td style="text-align:center">40</td><td class="fm-rep-item">Costo de ventas (Compras y costos directos)</td><td class="fm-rep-num">${fmtCRC(data.d101.c40, true)}</td></tr>
+              <tr><td style="text-align:center">41</td><td class="fm-rep-item">Gastos administrativos y de comercialización</td><td class="fm-rep-num">${fmtCRC(data.d101.c41, true)}</td></tr>
+              <tr><td style="text-align:center">42</td><td class="fm-rep-item">Gasto por depreciación, amortización y agotamiento</td><td class="fm-rep-num">${fmtCRC(data.d101.c42, true)}</td></tr>
+              <tr><td style="text-align:center">44</td><td class="fm-rep-item">Otros costos y gastos deducibles / financieros</td><td class="fm-rep-num">${fmtCRC(data.d101.c44, true)}</td></tr>
+              <tr class="fm-rep-subtot"><td style="text-align:center">45</td><td>TOTAL COSTOS Y GASTOS DEDUCIBLES</td><td class="fm-rep-num">${fmtCRC(data.d101.c45, true)}</td></tr>
 
               <tr class="fm-rep-section"><td colspan="3">IV. LIQUIDACIÓN DEL IMPUESTO SOBRE LA RENTA</td></tr>
-              <tr><td style="text-align:center">46</td><td class="fm-rep-item">RENTA NETA IMPONIBLE (UTILIDAD / PÉRDIDA FISCAL)</td><td class="fm-rep-num" style="font-weight:700">${fmtCRC(data.er.uai)}</td></tr>
+              <tr><td style="text-align:center">46</td><td class="fm-rep-item">RENTA NETA IMPONIBLE (UTILIDAD / PÉRDIDA FISCAL)</td><td class="fm-rep-num" style="font-weight:700">${fmtCRC(data.d101.c46)}</td></tr>
+              <tr><td style="text-align:center">47</td><td class="fm-rep-item">Impuesto sobre la Renta determinado (${data.d101.regimen || 'Ley 7092'})</td><td class="fm-rep-num">${fmtCRC(data.d101.c47)}</td></tr>
               <tr class="fm-rep-grandtot">
                 <td style="text-align:center">84</td>
-                <td>TOTAL IMPUESTO DETERMINADO A CANCELAR A LA DGT</td>
-                <td class="fm-rep-num" style="font-size:11px;color:#2563eb">${fmtCRC(data.er.imp || (data.er.uai > 0 ? data.er.uai * 0.10 : 0))}</td>
+                <td>TOTAL DEUDA POR PAGAR A LA DGT</td>
+                <td class="fm-rep-num" style="font-size:11px;color:#2563eb">${fmtCRC(data.d101.c84)}</td>
               </tr>
             </tbody>
           </table>
