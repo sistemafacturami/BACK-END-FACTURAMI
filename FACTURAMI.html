@@ -17812,7 +17812,9 @@
       // Utilidad acumulada del ejercicio hasta el mes de corte (NIIF / NIC 1)
       const dER = getERVars(true);
       const utilNeta = dER.utilNeta;
-      const lblUtil = mesStr ? `Utilidad (o Pérdida) Acumulada (Ene - ${mesStr})` : `Utilidad (o Pérdida) Neta del Ejercicio`;
+      const totIngBal = (dER.v || 0) + (dER.oi || 0);
+      const totGasBal = (dER.cmv || 0) + (dER.go || 0) + (dER.gastoDeprec || 0) + (dER.og || 0);
+      const lblUtil = 'Utilidad (o Pérdida)';
       const tot_patrimonio = sumCap + sumRes + sumResul + sumOtros + utilNeta;
       const tot_pasivo_patrimonio = tot_pasivos + tot_patrimonio;
       const diff = tot_activos - tot_pasivo_patrimonio;
@@ -17850,10 +17852,12 @@
       if (!pasCorRows && tot_pas_cor > 0) pasCorRows = `<tr><td class="fm-rep-item">Cuentas por Pagar Corrientes</td><td class="fm-rep-num">${fN(tot_pas_cor)}</td></tr>`;
       else if (!pasCorRows) pasCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Sin pasivos corrientes</td><td class="fm-rep-num">0.00</td></tr>`;
 
-      // Generar filas para Pasivo No Corriente
+      // Generar sección para Pasivo No Corriente (sin fila "Sin obligaciones a largo plazo")
       let pasNoCorRows = detallePasivos.pas_ncor.map(p => `<tr><td class="fm-rep-item">${p.name}</td><td class="fm-rep-num">${fN(p.monto)}</td></tr>`).join('');
       if (!pasNoCorRows && tot_pas_ncor > 0) pasNoCorRows = `<tr><td class="fm-rep-item">Obligaciones a Largo Plazo</td><td class="fm-rep-num">${fN(tot_pas_ncor)}</td></tr>`;
-      else if (!pasNoCorRows) pasNoCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Sin obligaciones a largo plazo</td><td class="fm-rep-num">0.00</td></tr>`;
+      const pasNoCorSection = pasNoCorRows
+        ? `<tr class="fm-rep-cat"><td colspan="2">2.2 PASIVO NO CORRIENTE</td></tr>${pasNoCorRows}<tr class="fm-rep-subtot"><td>TOTAL PASIVO NO CORRIENTE</td><td class="fm-rep-num"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td></tr>`
+        : `<tr class="fm-rep-cat"><td>2.2 PASIVO NO CORRIENTE</td><td class="fm-rep-num"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td></tr>`;
 
       // Generar filas para Patrimonio
       let patRows = detallePatrimonio.map(p => `<tr><td class="fm-rep-item">${p.name}</td><td class="fm-rep-num">${fN(p.monto)}</td></tr>`).join('');
@@ -18074,12 +18078,7 @@
                   <td class="fm-rep-num"><span id="bg_pas_cor_tot">${fN(tot_pas_cor)}</span></td>
                 </tr>
 
-                <tr class="fm-rep-cat"><td colspan="2">2.2 PASIVO NO CORRIENTE</td></tr>
-                ${pasNoCorRows}
-                <tr class="fm-rep-subtot">
-                  <td>TOTAL PASIVO NO CORRIENTE</td>
-                  <td class="fm-rep-num"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td>
-                </tr>
+                ${pasNoCorSection}
                 <tr class="fm-rep-subtot" style="background:rgba(241,245,249,0.7); font-weight:800;">
                   <td>TOTAL PASIVOS</td>
                   <td class="fm-rep-num"><span id="bg_pas">${fN(tot_pasivos)}</span></td>
@@ -18088,8 +18087,16 @@
                 <tr class="fm-rep-cat"><td colspan="2">2.3 PATRIMONIO NETO</td></tr>
                 ${patRows}
                 <tr>
-                  <td class="fm-rep-item">${lblUtil}</td>
-                  <td class="fm-rep-num"><span id="bg_ut">${fN(utilNeta)}</span></td>
+                  <td class="fm-rep-item">Ingresos</td>
+                  <td class="fm-rep-num">${fN(totIngBal)}</td>
+                </tr>
+                <tr>
+                  <td class="fm-rep-item">Gastos</td>
+                  <td class="fm-rep-num">${fN(totGasBal)}</td>
+                </tr>
+                <tr>
+                  <td class="fm-rep-item" style="font-weight:700;">${lblUtil}</td>
+                  <td class="fm-rep-num" style="font-weight:700;"><span id="bg_ut">${fN(utilNeta)}</span></td>
                 </tr>
                 <span id="bg_cap_tot" style="display:none;">${fN(sumCap)}</span>
                 <span id="bg_res_tot" style="display:none;">${fN(sumRes + sumResul)}</span>
