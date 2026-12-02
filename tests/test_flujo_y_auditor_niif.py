@@ -241,13 +241,20 @@ def test_balance_general_doble_partida_compras_gastos_costos_ventas():
 
             // Verificar Balance General en Enero
             renderBalGeneral();
+            const bgTabBalHtml = document.getElementById('bg_tab_balance').innerHTML;
+            const catHiddenInitially = document.getElementById('bg_tab_categorizacion').style.display === 'none';
+            document.getElementById('btn-bg-mas-cat').click();
+            const catVisibleAfterClick = document.getElementById('bg_tab_categorizacion').style.display === 'block';
+            const catHtml = document.getElementById('bg_tab_categorizacion').innerHTML;
+            fmCambiarTabBalance('balance');
             const bgEne = {
                 act: fmParseNum(document.getElementById('bg_act').textContent),
                 pas: fmParseNum(document.getElementById('bg_pas').textContent),
                 pat: fmParseNum(document.getElementById('bg_pat').textContent),
                 paspat: fmParseNum(document.getElementById('bg_paspat').textContent),
                 ut: fmParseNum(document.getElementById('bg_ut').textContent),
-                hasTAccounts: document.getElementById('balgeneral-content').innerHTML.includes('Principio de Partida Doble Aplicado')
+                cleanBalanceTable: !bgTabBalHtml.includes('Debe +') && !bgTabBalHtml.includes('Salida Efectivo'),
+                hasTAccountsInTab: catHiddenInitially && catVisibleAfterClick && catHtml.includes('Principios de Partida Doble Aplicados')
             };
 
             // Verificar Balance General ACUMULADO en Febrero (Enero + Febrero: IVA Soportado de Enero NO debe perderse)
@@ -287,7 +294,8 @@ def test_balance_general_doble_partida_compras_gastos_costos_ventas():
         # Enero:
         #   Efectivo = +452,000 - 113,000 = 339,000; IVA Soportado = +13,000 => Activo = 352,000
         #   Pasivo (IVA Devengado) = 52,000; Patrimonio (Utilidad 400,000 - 100,000) = 300,000 => Pas+Pat = 352,000
-        assert res["bgEne"]["hasTAccounts"] is True
+        assert res["bgEne"]["cleanBalanceTable"] is True, res["bgEne"]
+        assert res["bgEne"]["hasTAccountsInTab"] is True, res["bgEne"]
         assert abs(res["bgEne"]["act"] - 352000.0) < 0.01, res["bgEne"]
         assert abs(res["bgEne"]["paspat"] - 352000.0) < 0.01, res["bgEne"]
         assert abs(res["bgEne"]["ut"] - 300000.0) < 0.01, res["bgEne"]

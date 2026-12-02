@@ -17874,6 +17874,9 @@
           <div style="font-size:12px; opacity:0.85; margin-top:3px;">Posición patrimonial, solidez y estructura de capital · <span style="font-weight:700; color:#93c5fd;">${periodoTxt}</span></div>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="btn-bg-mas-cat" onclick="fmCambiarTabBalance(_bgTabActiva === 'categorizacion' ? 'balance' : 'categorizacion')" class="btn btn-sm" style="background:rgba(16,185,129,0.2); color:#a7f3d0; border:1px solid rgba(16,185,129,0.45); font-weight:700; border-radius:8px; padding:7px 14px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            📊 Más Categorización
+          </button>
           <button type="button" onclick="fmAbrirModalAuditorContable()" class="btn btn-sm" style="background:#1d4ed8; color:#fff; border:none; font-weight:700; border-radius:8px; padding:7px 14px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 10px rgba(29,78,216,0.35);">
             🔍 Auditor NIIF
           </button>
@@ -17888,6 +17891,72 @@
           </button>
         </div>
       </div>
+
+      <!-- Pestañas superiores: Balance General / Más Categorización -->
+      <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:2px solid #e2e8f0; padding-bottom:0;">
+        <button type="button" id="bg_tab_btn_balance" onclick="fmCambiarTabBalance('balance')"
+          style="padding:9px 18px; border:none; border-bottom:3px solid #2563eb; background:transparent; font-size:12.5px; font-weight:800; color:#1e3a8a; cursor:pointer; margin-bottom:-2px;">
+          📋 Balance General
+        </button>
+        <button type="button" id="bg_tab_btn_categorizacion" onclick="fmCambiarTabBalance('categorizacion')"
+          style="padding:9px 18px; border:none; border-bottom:3px solid transparent; background:transparent; font-size:12.5px; font-weight:600; color:#64748b; cursor:pointer; margin-bottom:-2px;">
+          📊 Más Categorización (Partida Doble)
+        </button>
+      </div>
+
+      <!-- PESTAÑA SUPERIOR: MÁS CATEGORIZACIÓN (Principios de Doble Partida Aplicados) -->
+      <div id="bg_tab_categorizacion" style="display:none; margin-bottom:20px;">
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:22px 24px; box-shadow:0 4px 16px rgba(0,0,0,0.04);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#2563eb; text-transform:uppercase; letter-spacing:0.06em;">Esquema PCGA / NIIF</div>
+              <h3 style="margin:2px 0 0; font-size:16px; font-weight:800; color:#0f172a;">⚖️ Principios de Partida Doble Aplicados</h3>
+            </div>
+            <button type="button" onclick="fmCambiarTabBalance('balance')" class="btn btn-sm" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:7px; padding:6px 12px; font-size:11.5px; font-weight:700; cursor:pointer;">
+              ← Volver al Balance General
+            </button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; font-size:11.5px; margin-bottom:14px;">
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:2px solid #0f172a; padding-bottom:4px; margin-bottom:6px; text-align:center;">ACTIVO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#0f172a; text-align:center; margin-top:6px;">₡${fN(tot_activos)}</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:2px solid #0f172a; padding-bottom:4px; margin-bottom:6px; text-align:center;">PASIVO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#dc2626; text-align:center; margin-top:6px;">₡${fN(tot_pasivos)}</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:2px solid #0f172a; padding-bottom:4px; margin-bottom:6px; text-align:center;">PATRIMONIO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#0e7490; text-align:center; margin-top:6px;">₡${fN(tot_patrimonio)}</div>
+            </div>
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#047857; border-bottom:2px solid #047857; padding-bottom:4px; margin-bottom:6px; text-align:center;">INGRESOS (Ventas)</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#047857; text-align:center; margin-top:6px;">₡${fN(dER.v + (dER.oi || 0))}</div>
+            </div>
+            <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#b91c1c; border-bottom:2px solid #b91c1c; padding-bottom:4px; margin-bottom:6px; text-align:center;">GASTOS</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#b91c1c; text-align:center; margin-top:6px;">₡${fN(dER.go + (dER.gastoDeprec || 0) + (dER.og || 0))}</div>
+            </div>
+            <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:8px; padding:10px 12px;">
+              <div style="font-weight:800; color:#c2410c; border-bottom:2px solid #c2410c; padding-bottom:4px; margin-bottom:6px; text-align:center;">COMPRAS / COSTOS</div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-size:13px; font-weight:800; color:#c2410c; text-align:center; margin-top:6px;">₡${fN(dER.cmv)}</div>
+            </div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; font-size:11.5px; color:#334155; line-height:1.5;">
+            <div><strong>• Compras / Gastos / Costos:</strong> Se categorizan como gasto/costo al <strong>Debe (+)</strong> con contrapartida en <strong>Salida de Efectivo (Activo · Haber -)</strong> o Cuentas por Pagar (Pasivo · Haber +) + IVA Soportado (Activo · Debe +).</div>
+            <div style="margin-top:4px;"><strong>• Ventas:</strong> Se categorizan como <strong>Ingreso al Haber (+)</strong> con contrapartida en <strong>Entrada de Efectivo o Cuentas por Cobrar (Activo · Debe +)</strong> + IVA Devengado (Pasivo · Haber +).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA PRINCIPAL: BALANCE GENERAL -->
+      <div id="bg_tab_balance">
 
       <!-- 2. Tarjetas KPI Ejecutivas de la Situación Financiera -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
@@ -17950,14 +18019,14 @@
           <div class="fm-rep-cur">(Expresado en Colones Costarricenses · ₡ · Normas NIIF / NIC 1)</div>
         </div>
 
-        <!-- Disposición en 2 Columnas NIIF / PCGA (Partida Doble) -->
+        <!-- Disposición en 2 Columnas NIIF -->
         <div class="fm-bg-grid" style="gap:24px; margin-top:14px; margin-bottom:20px;">
-          <!-- COLUMNA IZQUIERDA: 1. ACTIVOS (Naturaleza Deudora: Debe + / Haber -) -->
+          <!-- COLUMNA IZQUIERDA: 1. ACTIVOS -->
           <div>
             <table class="fm-rep-table">
               <thead>
                 <tr>
-                  <th style="text-align:left;">1. ACTIVO <span style="font-size:10px; font-weight:600; opacity:0.85;">(Debe + · Haber -)</span></th>
+                  <th style="text-align:left;">1. ACTIVO</th>
                   <th style="text-align:right; width:130px;">SALDO (₡)</th>
                 </tr>
               </thead>
@@ -17988,12 +18057,12 @@
             </table>
           </div>
 
-          <!-- COLUMNA DERECHA: 2. PASIVOS Y PATRIMONIO (Naturaleza Acreedora: Debe - / Haber +) -->
+          <!-- COLUMNA DERECHA: 2. PASIVOS Y PATRIMONIO -->
           <div>
             <table class="fm-rep-table">
               <thead>
                 <tr>
-                  <th style="text-align:left;">2. PASIVO Y PATRIMONIO <span style="font-size:10px; font-weight:600; opacity:0.85;">(Debe - · Haber +)</span></th>
+                  <th style="text-align:left;">2. PASIVO Y PATRIMONIO</th>
                   <th style="text-align:right; width:130px;">SALDO (₡)</th>
                 </tr>
               </thead>
@@ -18019,20 +18088,8 @@
                 <tr class="fm-rep-cat"><td colspan="2">2.3 PATRIMONIO NETO</td></tr>
                 ${patRows}
                 <tr>
-                  <td class="fm-rep-item" style="color:#047857; padding-left:16px; font-size:11.5px;">( + ) Ingresos / Ventas del Período <span style="opacity:0.75;">(Haber +)</span></td>
-                  <td class="fm-rep-num" style="color:#047857; font-size:11.5px;">${fN(dER.v + (dER.oi || 0))}</td>
-                </tr>
-                <tr>
-                  <td class="fm-rep-item" style="color:#b91c1c; padding-left:16px; font-size:11.5px;">( - ) Compras, Costos y Gastos <span style="opacity:0.75;">(Debe + · Salida Efectivo/CxP)</span></td>
-                  <td class="fm-rep-num" style="color:#b91c1c; font-size:11.5px;">- ${fN(dER.cmv + dER.go + (dER.og || 0))}</td>
-                </tr>
-                ${(dER.gastoDeprec || 0) > 0 ? `<tr>
-                  <td class="fm-rep-item" style="color:#b91c1c; padding-left:16px; font-size:11.5px;">( - ) Depreciación y Amortización <span style="opacity:0.75;">(Debe +)</span></td>
-                  <td class="fm-rep-num" style="color:#b91c1c; font-size:11.5px;">- ${fN(dER.gastoDeprec)}</td>
-                </tr>` : ''}
-                <tr>
-                  <td class="fm-rep-item" style="font-weight:700;">${lblUtil}</td>
-                  <td class="fm-rep-num" style="font-weight:700;"><span id="bg_ut">${fN(utilNeta)}</span></td>
+                  <td class="fm-rep-item">${lblUtil}</td>
+                  <td class="fm-rep-num"><span id="bg_ut">${fN(utilNeta)}</span></td>
                 </tr>
                 <span id="bg_cap_tot" style="display:none;">${fN(sumCap)}</span>
                 <span id="bg_res_tot" style="display:none;">${fN(sumRes + sumResul)}</span>
@@ -18050,50 +18107,37 @@
           </div>
         </div>
 
-        <!-- 3.5 Esquema de Partida Doble (PCGA / NIIF) -->
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
-          <div style="font-size:11px; font-weight:800; color:#1e3a5f; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">
-            ⚖️ Principio de Partida Doble Aplicado (PCGA / NIIF)
-          </div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; font-size:11px;">
-            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
-              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">ACTIVO</div>
-              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
-              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#0f172a; text-align:center; margin-top:4px;">₡${fN(tot_activos)}</div>
-            </div>
-            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
-              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">PASIVO</div>
-              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
-              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#dc2626; text-align:center; margin-top:4px;">₡${fN(tot_pasivos)}</div>
-            </div>
-            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
-              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">PATRIMONIO</div>
-              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
-              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#0e7490; text-align:center; margin-top:4px;">₡${fN(tot_patrimonio)}</div>
-            </div>
-            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
-              <div style="font-weight:800; color:#047857; border-bottom:1.5px solid #047857; padding-bottom:3px; margin-bottom:5px; text-align:center;">INGRESOS (Ventas)</div>
-              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
-              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#047857; text-align:center; margin-top:4px;">₡${fN(dER.v + (dER.oi || 0))}</div>
-            </div>
-            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
-              <div style="font-weight:800; color:#b91c1c; border-bottom:1.5px solid #b91c1c; padding-bottom:3px; margin-bottom:5px; text-align:center;">COMPRAS / GASTOS</div>
-              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
-              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#b91c1c; text-align:center; margin-top:4px;">₡${fN(dER.cmv + dER.go + (dER.gastoDeprec || 0) + (dER.og || 0))}</div>
-            </div>
-          </div>
-          <div style="font-size:10.5px; color:#475569; margin-top:8px;">
-            <strong>Regla automática:</strong> Cada <strong>Compra / Gasto / Costo</strong> se registra como gasto al <strong>Debe (+)</strong> con contrapartida en <strong>Salida de Efectivo (Haber -)</strong> o CxP (Haber +) + IVA Soportado (Debe +). Cada <strong>Venta</strong> se registra como <strong>Ingreso al Haber (+)</strong> con contrapartida en <strong>Entrada de Efectivo / CxC (Debe +)</strong> + IVA Devengado (Haber +).
-          </div>
-        </div>
-
         <!-- 4. Cuadro de Verificación de Cuadre Contable (Activo = Pasivo + Patrimonio) -->
         <div id="bg_cuadre" style="margin-top:20px;"></div>
       </div>
+      </div><!-- /#bg_tab_balance -->
     </div>
   `;
+      fmCambiarTabBalance(_bgTabActiva || 'balance');
       bgCalc();
     }
+
+    let _bgTabActiva = 'balance';
+    function fmCambiarTabBalance(tab) {
+      _bgTabActiva = (tab === 'categorizacion') ? 'categorizacion' : 'balance';
+      const pBal = document.getElementById('bg_tab_balance');
+      const pCat = document.getElementById('bg_tab_categorizacion');
+      const bBal = document.getElementById('bg_tab_btn_balance');
+      const bCat = document.getElementById('bg_tab_btn_categorizacion');
+      if (pBal) pBal.style.display = _bgTabActiva === 'balance' ? 'block' : 'none';
+      if (pCat) pCat.style.display = _bgTabActiva === 'categorizacion' ? 'block' : 'none';
+      if (bBal) {
+        bBal.style.borderBottomColor = _bgTabActiva === 'balance' ? '#2563eb' : 'transparent';
+        bBal.style.color = _bgTabActiva === 'balance' ? '#1e3a8a' : '#64748b';
+        bBal.style.fontWeight = _bgTabActiva === 'balance' ? '800' : '600';
+      }
+      if (bCat) {
+        bCat.style.borderBottomColor = _bgTabActiva === 'categorizacion' ? '#2563eb' : 'transparent';
+        bCat.style.color = _bgTabActiva === 'categorizacion' ? '#1e3a8a' : '#64748b';
+        bCat.style.fontWeight = _bgTabActiva === 'categorizacion' ? '800' : '600';
+      }
+    }
+    window.fmCambiarTabBalance = fmCambiarTabBalance;
 
     // ── FLUJO DE EFECTIVO (NIC 7 / NIIF MÉTODO INDIRECTO) ────────────
     let feTabActiva = 'reporte';
