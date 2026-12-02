@@ -17824,16 +17824,18 @@
       let actCorRows = detalleActivos.cor.map(a => `<tr><td class="fm-rep-item">${a.name}</td><td class="fm-rep-num">${fN(a.monto)}</td></tr>`).join('');
       if (!actCorRows) actCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Efectivo, Bancos y Equivalentes</td><td class="fm-rep-num">${fN(tot_act_cor)}</td></tr>`;
 
-      // Generar filas para Activo No Corriente
+      // Generar sección para Activo No Corriente (limpio, sin fila "Sin activos fijos registrados")
       let actNoCorRows = detalleActivos.no_cor.map(a => `<tr><td class="fm-rep-item">${a.name}</td><td class="fm-rep-num">${fN(a.monto)}</td></tr>`).join('');
       if (!actNoCorRows && tot_act_ncor > 0) actNoCorRows = `<tr><td class="fm-rep-item">Propiedad, Planta y Equipo</td><td class="fm-rep-num">${fN(tot_act_ncor)}</td></tr>`;
-      else if (!actNoCorRows) actNoCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Sin activos fijos registrados</td><td class="fm-rep-num">0.00</td></tr>`;
 
       // Generar fila Depreciación Acumulada
       let actDepreRow = '';
       if (tot_act_depre > 0) {
         actDepreRow = `<tr><td class="fm-rep-item" style="color:#dc2626;"><span style="font-weight:700;">( - )</span> Depreciación Acumulada (NIIF Secc. 17)</td><td class="fm-rep-num" style="color:#dc2626;font-weight:700;">- ${fN(tot_act_depre)}</td></tr>`;
       }
+      const actNoCorSection = (actNoCorRows || actDepreRow)
+        ? `<tr class="fm-rep-cat"><td colspan="2">1.2 ACTIVO NO CORRIENTE</td></tr>${actNoCorRows}${actDepreRow}<tr class="fm-rep-subtot"><td>TOTAL ACTIVO NO CORRIENTE</td><td class="fm-rep-num"><span id="bg_act_ncor">${fN(tot_act_ncor)}</span></td></tr>`
+        : `<tr class="fm-rep-cat"><td>1.2 ACTIVO NO CORRIENTE</td><td class="fm-rep-num" style="font-size:12px;font-weight:700;color:#0f172a;"><span id="bg_act_ncor">${fN(tot_act_ncor)}</span></td></tr>`;
 
       // Generar filas para Activos Intangibles
       let actIntanSection = '';
@@ -17850,60 +17852,60 @@
       // Generar filas para Pasivo Corriente
       let pasCorRows = detallePasivos.pas_cor.map(p => `<tr><td class="fm-rep-item">${p.name}</td><td class="fm-rep-num">${fN(p.monto)}</td></tr>`).join('');
       if (!pasCorRows && tot_pas_cor > 0) pasCorRows = `<tr><td class="fm-rep-item">Cuentas por Pagar Corrientes</td><td class="fm-rep-num">${fN(tot_pas_cor)}</td></tr>`;
-      else if (!pasCorRows) pasCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Sin pasivos corrientes</td><td class="fm-rep-num">0.00</td></tr>`;
+      else if (!pasCorRows) pasCorRows = `<tr><td class="fm-rep-item" style="color:#94a3b8;font-style:italic;">Sin pasivos corrientes</td><td class="fm-rep-num">0,00</td></tr>`;
 
       // Generar sección para Pasivo No Corriente (sin fila "Sin obligaciones a largo plazo")
       let pasNoCorRows = detallePasivos.pas_ncor.map(p => `<tr><td class="fm-rep-item">${p.name}</td><td class="fm-rep-num">${fN(p.monto)}</td></tr>`).join('');
       if (!pasNoCorRows && tot_pas_ncor > 0) pasNoCorRows = `<tr><td class="fm-rep-item">Obligaciones a Largo Plazo</td><td class="fm-rep-num">${fN(tot_pas_ncor)}</td></tr>`;
       const pasNoCorSection = pasNoCorRows
         ? `<tr class="fm-rep-cat"><td colspan="2">2.2 PASIVO NO CORRIENTE</td></tr>${pasNoCorRows}<tr class="fm-rep-subtot"><td>TOTAL PASIVO NO CORRIENTE</td><td class="fm-rep-num"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td></tr>`
-        : `<tr class="fm-rep-cat"><td>2.2 PASIVO NO CORRIENTE</td><td class="fm-rep-num"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td></tr>`;
+        : `<tr class="fm-rep-cat"><td>2.2 PASIVO NO CORRIENTE</td><td class="fm-rep-num" style="font-size:12px;font-weight:700;color:#0f172a;"><span id="bg_pas_ncor_tot">${fN(tot_pas_ncor)}</span></td></tr>`;
 
       // Generar filas para Patrimonio
       let patRows = detallePatrimonio.map(p => `<tr><td class="fm-rep-item">${p.name}</td><td class="fm-rep-num">${fN(p.monto)}</td></tr>`).join('');
       if (!patRows) patRows = `<tr><td class="fm-rep-item">Capital Social y Aportes</td><td class="fm-rep-num">${fN(sumCap)}</td></tr>`;
 
       el.innerHTML = `
-    <div style="max-width:1020px; margin:0 auto; padding-bottom:40px;">
+    <div style="max-width:1040px; margin:0 auto; padding:8px 0 40px;">
       <!-- 1. Barra de Control Ejecutivo y Acciones -->
-      <div style="background:linear-gradient(135deg, #0f2744 0%, #1e3a5f 100%); border-radius:12px; padding:20px 26px; color:#fff; margin-bottom:18px; box-shadow:0 4px 20px rgba(0,0,0,0.1); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-        <div>
-          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
-            <span style="font-size:10px; font-weight:700; background:rgba(255,255,255,0.15); padding:3px 8px; border-radius:4px; text-transform:uppercase; letter-spacing:0.08em;">ESTADO FINANCIERO · NIIF / NIC 1</span>
-            <span id="bg_status_pill" style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; border:1px solid ${estaCuadrado ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'}; background:${estaCuadrado ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${estaCuadrado ? '#6ee7b7' : '#fca5a5'};">
-              ${estaCuadrado ? '✔️ Balance Cuadrado · Activo = Pasivo + Patrimonio' : '⚠️ Descuadre Contable: ₡' + fN(Math.abs(diff))}
+      <div style="background:linear-gradient(135deg, #0f2744 0%, #1e3a5f 100%); border-radius:12px; padding:18px 22px; color:#fff; margin-bottom:14px; box-shadow:0 4px 18px rgba(15,39,68,0.14); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="min-width:240px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+            <span style="font-size:10px; font-weight:700; background:rgba(255,255,255,0.15); padding:3px 8px; border-radius:4px; text-transform:uppercase; letter-spacing:0.07em;">ESTADO FINANCIERO · NIIF / NIC 1</span>
+            <span id="bg_status_pill" style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; white-space:nowrap; border:1px solid ${estaCuadrado ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.45)'}; background:${estaCuadrado ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${estaCuadrado ? '#6ee7b7' : '#fca5a5'};">
+              ${estaCuadrado ? '✔️ Balance Cuadrado' : '⚠️ Descuadre: ₡' + fN(Math.abs(diff))}
             </span>
           </div>
-          <h2 style="margin:0; font-size:20px; font-weight:800; letter-spacing:-0.02em;">Balance General · Estado de Situación Financiera</h2>
-          <div style="font-size:12px; opacity:0.85; margin-top:3px;">Posición patrimonial, solidez y estructura de capital · <span style="font-weight:700; color:#93c5fd;">${periodoTxt}</span></div>
+          <h2 style="margin:0; font-size:19px; font-weight:800; letter-spacing:-0.02em; line-height:1.25;">Balance General · Estado de Situación Financiera</h2>
+          <div style="font-size:12px; opacity:0.85; margin-top:4px;">Posición patrimonial y estructura de capital · <span style="font-weight:700; color:#93c5fd;">${periodoTxt}</span></div>
         </div>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="btn-bg-mas-cat" onclick="fmCambiarTabBalance(_bgTabActiva === 'categorizacion' ? 'balance' : 'categorizacion')" class="btn btn-sm" style="background:rgba(16,185,129,0.2); color:#a7f3d0; border:1px solid rgba(16,185,129,0.45); font-weight:700; border-radius:8px; padding:7px 14px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btn-bg-mas-cat" onclick="fmCambiarTabBalance(_bgTabActiva === 'categorizacion' ? 'balance' : 'categorizacion')" class="btn btn-sm" style="background:rgba(16,185,129,0.22); color:#a7f3d0; border:1px solid rgba(16,185,129,0.5); font-weight:700; border-radius:8px; padding:7px 12px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
             📊 Más Categorización
           </button>
-          <button type="button" onclick="fmAbrirModalAuditorContable()" class="btn btn-sm" style="background:#1d4ed8; color:#fff; border:none; font-weight:700; border-radius:8px; padding:7px 14px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 3px 10px rgba(29,78,216,0.35);">
+          <button type="button" onclick="fmAbrirModalAuditorContable()" class="btn btn-sm" style="background:#1d4ed8; color:#fff; border:none; font-weight:700; border-radius:8px; padding:7px 12px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; box-shadow:0 2px 8px rgba(29,78,216,0.35);">
             🔍 Auditor NIIF
           </button>
-          <button type="button" class="btn btn-sm" onclick="fmAbrirModalAjusteBalance()" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); font-weight:700; border-radius:8px; padding:7px 13px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-            ⚖️ Asiento de Ajuste
+          <button type="button" class="btn btn-sm" onclick="fmAbrirModalAjusteBalance()" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); font-weight:700; border-radius:8px; padding:7px 11px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+            ⚖️ Ajuste
           </button>
-          <button type="button" onclick="bgCalc()" class="btn btn-sm" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); font-weight:700; border-radius:8px; padding:7px 13px; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" onclick="bgCalc()" class="btn btn-sm" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25); font-weight:700; border-radius:8px; padding:7px 11px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
             🔄 Recalcular
           </button>
-          <button type="button" onclick="fmAbrirReporteFinanciero('balgeneral')" class="btn btn-blue btn-sm" style="background:#2563eb; color:#fff; font-weight:700; border-radius:8px; padding:7px 16px; font-size:12px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 14px rgba(37,99,235,0.35);">
-            🖨️ Imprimir Reporte Oficial (PDF)
+          <button type="button" onclick="fmAbrirReporteFinanciero('balgeneral')" class="btn btn-blue btn-sm" style="background:#2563eb; color:#fff; font-weight:700; border-radius:8px; padding:7px 13px; font-size:11.5px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; box-shadow:0 3px 10px rgba(37,99,235,0.35);">
+            🖨️ Imprimir PDF
           </button>
         </div>
       </div>
 
       <!-- Pestañas superiores: Balance General / Más Categorización -->
-      <div style="display:flex; gap:8px; margin-bottom:16px; border-bottom:2px solid #e2e8f0; padding-bottom:0;">
+      <div style="display:flex; gap:6px; margin-bottom:14px; border-bottom:2px solid #e2e8f0;">
         <button type="button" id="bg_tab_btn_balance" onclick="fmCambiarTabBalance('balance')"
-          style="padding:9px 18px; border:none; border-bottom:3px solid #2563eb; background:transparent; font-size:12.5px; font-weight:800; color:#1e3a8a; cursor:pointer; margin-bottom:-2px;">
+          style="padding:8px 16px; border:none; border-bottom:3px solid #2563eb; background:transparent; font-size:12.5px; font-weight:800; color:#1e3a8a; cursor:pointer; margin-bottom:-2px;">
           📋 Balance General
         </button>
         <button type="button" id="bg_tab_btn_categorizacion" onclick="fmCambiarTabBalance('categorizacion')"
-          style="padding:9px 18px; border:none; border-bottom:3px solid transparent; background:transparent; font-size:12.5px; font-weight:600; color:#64748b; cursor:pointer; margin-bottom:-2px;">
+          style="padding:8px 16px; border:none; border-bottom:3px solid transparent; background:transparent; font-size:12.5px; font-weight:600; color:#64748b; cursor:pointer; margin-bottom:-2px;">
           📊 Más Categorización (Partida Doble)
         </button>
       </div>
@@ -17996,21 +17998,21 @@
 
         <!-- KPI 4: Ecuación y Solvencia -->
         <div class="dr-card" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:15px 16px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-            <span style="font-size:10px; font-weight:700; color:#64748b; letter-spacing:0.05em; text-transform:uppercase;">Ecuación Contable</span>
-            <span id="bg_kpi_cuadre" style="font-size:9.5px; font-weight:700; background:${estaCuadrado ? '#dcfce7' : '#fee2e2'}; color:${estaCuadrado ? '#15803d' : '#b91c1c'}; padding:2px 6px; border-radius:4px;">
-              ${estaCuadrado ? 'CUADRADO (100%)' : 'DESCUADRE'}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+            <span style="font-size:10px; font-weight:700; color:#64748b; letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap;">Ecuación Contable</span>
+            <span id="bg_kpi_cuadre" style="font-size:9.5px; font-weight:700; white-space:nowrap; background:${estaCuadrado ? '#dcfce7' : '#fee2e2'}; color:${estaCuadrado ? '#15803d' : '#b91c1c'}; padding:2px 7px; border-radius:4px;">
+              ${estaCuadrado ? 'CUADRADO' : 'DESCUADRE'}
             </span>
           </div>
-          <div id="bg_kpi_apalancamiento" style="font-family:'Roboto Mono',monospace; font-size:17px; font-weight:800; color:#1e293b;">
-            Endeudamiento: ${tot_activos > 0 ? ((tot_pasivos / tot_activos) * 100).toFixed(1) : '0.0'}%
+          <div id="bg_kpi_apalancamiento" style="font-family:'Roboto Mono',monospace; font-size:18px; font-weight:800; color:#1e293b;">
+            ${tot_activos > 0 ? ((tot_pasivos / tot_activos) * 100).toFixed(1) : '0.0'}% Pasivo
           </div>
-          <div style="font-size:10.5px; color:#64748b; margin-top:3px;">Proporción financiada con pasivos</div>
+          <div style="font-size:10.5px; color:#64748b; margin-top:3px;">Nivel de endeudamiento sobre activos</div>
         </div>
       </div>
 
       <!-- 3. Documento Ejecutivo: Hoja de Balance General a Dos Columnas -->
-      <div class="fm-screen-sheet" style="max-width:1020px; padding:38px 44px 34px 44px;">
+      <div class="fm-screen-sheet" style="max-width:1040px; padding:34px 40px 30px 40px;">
         <div class="fm-screen-badge">Estado de Situación Financiera · NIIF / NIC 1</div>
 
         <!-- Cabecera Institucional del Reporte -->
@@ -18023,15 +18025,15 @@
           <div class="fm-rep-cur">(Expresado en Colones Costarricenses · ₡ · Normas NIIF / NIC 1)</div>
         </div>
 
-        <!-- Disposición en 2 Columnas NIIF -->
-        <div class="fm-bg-grid" style="gap:24px; margin-top:14px; margin-bottom:20px;">
+        <!-- Disposición en 2 Columnas NIIF (alineadas al mismo pie de totales) -->
+        <div class="fm-bg-grid" style="gap:28px; margin-top:16px; margin-bottom:20px; align-items:stretch;">
           <!-- COLUMNA IZQUIERDA: 1. ACTIVOS -->
-          <div>
+          <div style="display:flex; flex-direction:column;">
             <table class="fm-rep-table">
               <thead>
                 <tr>
                   <th style="text-align:left;">1. ACTIVO</th>
-                  <th style="text-align:right; width:130px;">SALDO (₡)</th>
+                  <th style="text-align:right; width:135px;">SALDO (₡)</th>
                 </tr>
               </thead>
               <tbody>
@@ -18042,32 +18044,29 @@
                   <td class="fm-rep-num"><span id="bg_act_cor">${fN(tot_act_cor)}</span></td>
                 </tr>
 
-                <tr class="fm-rep-cat"><td colspan="2">1.2 ACTIVO NO CORRIENTE</td></tr>
-                ${actNoCorRows}
-                <tr class="fm-rep-subtot">
-                  <td>TOTAL ACTIVO NO CORRIENTE</td>
-                  <td class="fm-rep-num"><span id="bg_act_ncor">${fN(tot_act_ncor)}</span></td>
-                </tr>
-                ${actDepreRow}
+                ${actNoCorSection}
                 <span id="bg_act_depre" style="display:none;">${fN(tot_act_depre)}</span>
 
                 ${actIntanSection}
-
+              </tbody>
+            </table>
+            <table class="fm-rep-table" style="margin-top:auto;">
+              <tbody>
                 <tr class="fm-rep-grandtot">
                   <td style="font-weight:900;">TOTAL ACTIVO NETO</td>
-                  <td class="fm-rep-num" style="font-size:14px; font-weight:900;"><span id="bg_act">${fN(tot_activos)}</span></td>
+                  <td class="fm-rep-num" style="font-size:14px; font-weight:900; width:135px;"><span id="bg_act">${fN(tot_activos)}</span></td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <!-- COLUMNA DERECHA: 2. PASIVOS Y PATRIMONIO -->
-          <div>
+          <div style="display:flex; flex-direction:column;">
             <table class="fm-rep-table">
               <thead>
                 <tr>
                   <th style="text-align:left;">2. PASIVO Y PATRIMONIO</th>
-                  <th style="text-align:right; width:130px;">SALDO (₡)</th>
+                  <th style="text-align:right; width:135px;">SALDO (₡)</th>
                 </tr>
               </thead>
               <tbody>
@@ -18087,14 +18086,14 @@
                 <tr class="fm-rep-cat"><td colspan="2">2.3 PATRIMONIO NETO</td></tr>
                 ${patRows}
                 <tr>
-                  <td class="fm-rep-item">Ingresos</td>
-                  <td class="fm-rep-num">${fN(totIngBal)}</td>
+                  <td class="fm-rep-item" style="color:#047857;">Ingresos</td>
+                  <td class="fm-rep-num" style="color:#047857;">${fN(totIngBal)}</td>
                 </tr>
                 <tr>
-                  <td class="fm-rep-item">Gastos</td>
-                  <td class="fm-rep-num">${fN(totGasBal)}</td>
+                  <td class="fm-rep-item" style="color:#b91c1c;">Gastos</td>
+                  <td class="fm-rep-num" style="color:#b91c1c;">- ${fN(totGasBal)}</td>
                 </tr>
-                <tr>
+                <tr style="border-top:1px dashed #cbd5e1;">
                   <td class="fm-rep-item" style="font-weight:700;">${lblUtil}</td>
                   <td class="fm-rep-num" style="font-weight:700;"><span id="bg_ut">${fN(utilNeta)}</span></td>
                 </tr>
@@ -18104,10 +18103,13 @@
                   <td>TOTAL PATRIMONIO NETO</td>
                   <td class="fm-rep-num"><span id="bg_pat">${fN(tot_patrimonio)}</span></td>
                 </tr>
-
+              </tbody>
+            </table>
+            <table class="fm-rep-table" style="margin-top:auto;">
+              <tbody>
                 <tr class="fm-rep-grandtot">
                   <td style="font-weight:900;">TOTAL PASIVO Y PATRIMONIO</td>
-                  <td class="fm-rep-num" style="font-size:14px; font-weight:900;"><span id="bg_paspat">${fN(tot_pasivo_patrimonio)}</span></td>
+                  <td class="fm-rep-num" style="font-size:14px; font-weight:900; width:135px;"><span id="bg_paspat">${fN(tot_pasivo_patrimonio)}</span></td>
                 </tr>
               </tbody>
             </table>
