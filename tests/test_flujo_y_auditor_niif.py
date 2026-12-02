@@ -201,3 +201,105 @@ def test_backend_auditor_niif_sin_hardcode_y_reglas_reales():
         assert audit["conciliacion_efectivo"]["variacion_sistema"] == 10000.0, audit
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def test_balance_general_doble_partida_compras_gastos_costos_ventas():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+        page.goto(HTML_URI, wait_until="domcontentloaded")
+
+        res = page.evaluate("""() => {
+            activeClient = { id: '115550666', name: 'Alberto Pizarro', type: 'PF' };
+            document.getElementById('anioSel').value = '2026';
+            document.getElementById('mesSel').value = 'Enero';
+
+            resetMods();
+
+            // 1. Registrar Venta (Ingreso 400,000 + IVA 52,000 = 452,000) en Enero
+            const rowVenta = { id: 'v1', fecha: '2026-01-10', doc: 'FE-100', tipo: 'Contado', l: 'Venta Servicios', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 400000 };
+            MODS.ingresos.rows.push(rowVenta);
+            generarAsientoContableOperacion('ingresos', rowVenta);
+
+            // 2. Registrar Compra (Gasto 100,000 + IVA 13,000 = 113,000 -> Salida Efectivo 113,000) en Enero
+            const rowCompra = { id: 'c1', fecha: '2026-01-12', doc: 'C-100', tipo: 'Contado', origen_fondos: 'banco', l: 'Compra Insumos', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 100000 };
+            MODS.compras.rows.push(rowCompra);
+            generarAsientoContableOperacion('compras', rowCompra);
+
+            // 3. Registrar Gasto (50,000 + IVA 6,500 = 56,500 -> Salida Efectivo 56,500) en Febrero
+            const rowGasto = { id: 'g1', fecha: '2026-02-05', doc: 'G-100', tipo: 'Contado', origen_fondos: 'banco', l: 'Servicios Públicos', ns: 0, ex: 0, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 50000 };
+            MODS.gastos.rows.push(rowGasto);
+            generarAsientoContableOperacion('gastos', rowGasto);
+
+            // 4. Registrar Costo Directo (80,000 exento -> Salida Efectivo 80,000) en Febrero
+            const rowCosto = { id: 'k1', fecha: '2026-02-08', doc: 'K-100', tipo: 'Contado', origen_fondos: 'banco', l: 'Mano de Obra Directa', ns: 0, ex: 80000, c05: 0, c1: 0, c2: 0, c4: 0, c8: 0, c13: 0 };
+            MODS.costos.rows.push(rowCosto);
+            generarAsientoContableOperacion('costos', rowCosto);
+
+            // Verificar Balance General en Enero
+            renderBalGeneral();
+            const bgEne = {
+                act: fmParseNum(document.getElementById('bg_act').textContent),
+                pas: fmParseNum(document.getElementById('bg_pas').textContent),
+                pat: fmParseNum(document.getElementById('bg_pat').textContent),
+                paspat: fmParseNum(document.getElementById('bg_paspat').textContent),
+                ut: fmParseNum(document.getElementById('bg_ut').textContent),
+                hasTAccounts: document.getElementById('balgeneral-content').innerHTML.includes('Principio de Partida Doble Aplicado')
+            };
+
+            // Verificar Balance General ACUMULADO en Febrero (Enero + Febrero: IVA Soportado de Enero NO debe perderse)
+            document.getElementById('mesSel').value = 'Febrero';
+            renderBalGeneral();
+            const bgFeb = {
+                act: fmParseNum(document.getElementById('bg_act').textContent),
+                pas: fmParseNum(document.getElementById('bg_pas').textContent),
+                pat: fmParseNum(document.getElementById('bg_pat').textContent),
+                paspat: fmParseNum(document.getElementById('bg_paspat').textContent),
+                ut: fmParseNum(document.getElementById('bg_ut').textContent)
+            };
+
+            const asientos = MODS.asientos.map(a => ({
+                tipo: a.tipo_operacion,
+                debe: a.total_debe,
+                haber: a.total_haber,
+                lineas: a.lineas
+            }));
+
+            return { bgEne, bgFeb, asientos };
+        }""")
+
+        # Asiento de Venta (452,000 Debe Efectivo = 400,000 Haber Ingreso + 52,000 Haber IVA)
+        asnt_venta = res["asientos"][0]
+        assert asnt_venta["tipo"] == "venta"
+        assert abs(asnt_venta["debe"] - 452000.0) < 0.01 and abs(asnt_venta["haber"] - 452000.0) < 0.01
+
+        # Asiento de Compra (100,000 Debe Gasto + 13,000 Debe IVA Soportado = 113,000 Haber Salida Efectivo)
+        asnt_compra = res["asientos"][1]
+        assert asnt_compra["tipo"] == "compra"
+        assert abs(asnt_compra["debe"] - 113000.0) < 0.01 and abs(asnt_compra["haber"] - 113000.0) < 0.01
+        debito_gasto = next(l["debito"] for l in asnt_compra["lineas"] if l["cuenta_codigo"] == "5.1.1.01")
+        debito_iva = next(l["debito"] for l in asnt_compra["lineas"] if l["cuenta_codigo"] == "1.1.3.01")
+        assert abs(debito_gasto - 100000.0) < 0.01 and abs(debito_iva - 13000.0) < 0.01, asnt_compra
+
+        # Enero:
+        #   Efectivo = +452,000 - 113,000 = 339,000; IVA Soportado = +13,000 => Activo = 352,000
+        #   Pasivo (IVA Devengado) = 52,000; Patrimonio (Utilidad 400,000 - 100,000) = 300,000 => Pas+Pat = 352,000
+        assert res["bgEne"]["hasTAccounts"] is True
+        assert abs(res["bgEne"]["act"] - 352000.0) < 0.01, res["bgEne"]
+        assert abs(res["bgEne"]["paspat"] - 352000.0) < 0.01, res["bgEne"]
+        assert abs(res["bgEne"]["ut"] - 300000.0) < 0.01, res["bgEne"]
+
+        # Febrero (acumulado):
+        #   Efectivo = 339,000 - 56,500 (gasto) - 80,000 (costo) = 202,500
+        #   IVA Soportado = 13,000 (Ene) + 6,500 (Feb) = 19,500 => Activo = 222,000
+        #   Pasivo (IVA Devengado) = 52,000
+        #   Patrimonio (Utilidad = 400,000 - 100,000 - 50,000 - 80,000) = 170,000 => Pas+Pat = 222,000
+        assert abs(res["bgFeb"]["act"] - 222000.0) < 0.01, res["bgFeb"]
+        assert abs(res["bgFeb"]["paspat"] - 222000.0) < 0.01, res["bgFeb"]
+        assert abs(res["bgFeb"]["ut"] - 170000.0) < 0.01, res["bgFeb"]
+
+        assert not page_errors, f"JS errors: {page_errors}"
+        browser.close()

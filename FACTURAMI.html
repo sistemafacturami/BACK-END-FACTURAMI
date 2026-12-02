@@ -9907,50 +9907,71 @@
 
     function generarAsientoContableOperacion(modKey, r) {
       if (!MODS.asientos) MODS.asientos = [];
-      const totFac = Math.round((parseFloat(r.tf) || 0) * 100) / 100;
+      const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
+      const taxSum = Math.round(((parseFloat(r.c05) || 0) * 0.005 + (parseFloat(r.c1) || 0) * 0.01 + (parseFloat(r.c2) || 0) * 0.02 + (parseFloat(r.c4) || 0) * 0.04 + (parseFloat(r.c8) || 0) * 0.08 + (parseFloat(r.c13) || 0) * 0.13) * 100) / 100;
+      const baseSum = Math.round(((parseFloat(r.c05) || 0) + (parseFloat(r.c1) || 0) + (parseFloat(r.c2) || 0) + (parseFloat(r.c4) || 0) + (parseFloat(r.c8) || 0) + (parseFloat(r.c13) || 0) + (parseFloat(r.ex) || 0) + (parseFloat(r.ns) || 0)) * 100) / 100;
+      const totFac = Math.round((baseSum + taxSum) * 100) / 100;
       if (totFac <= 0) return null;
 
-      const taxSum = Math.round(((r.c05 || 0) + (r.c1 || 0) + (r.c2 || 0) + (r.c4 || 0) + (r.c8 || 0) + (r.c13 || 0)) * 100) / 100;
-      const baseSum = Math.round((totFac - taxSum) * 100) / 100;
-      const orig = r.origen_fondos || 'banco';
-
-      let crCodigo = '1.1.1.02.01';
-      let crNombre = 'Banco Nacional de Costa Rica (BNCR)';
-      if (orig === 'banco') {
-        crCodigo = r.cuenta_banco || '1.1.1.02.01';
-        crNombre = (crCodigo === '1.1.1.02.02') ? 'BAC Credomatic' : (crCodigo === '1.1.1.02.03' ? 'Banco de Costa Rica (BCR)' : 'Banco Nacional de Costa Rica (BNCR)');
-      } else if (orig === 'caja') {
-        crCodigo = '1.1.1.01'; crNombre = 'Caja General';
-      } else if (orig === 'credito') {
-        crCodigo = '2.1.1.01'; crNombre = 'Cuentas por Pagar Proveedores';
-      } else if (orig === 'tarjeta') {
-        crCodigo = '2.1.2.01'; crNombre = 'Tarjetas de Crédito por Pagar';
-      } else if (orig === 'aporte_propietario') {
-        crCodigo = '3.1.1.01'; crNombre = 'Capital del Propietario (Aportes)';
-      }
-
-      // Determinar débito principal
-      let drCodigo = (modKey === 'gastos') ? '5.2.1.03' : '5.1.1.01';
-      let drNombre = (modKey === 'gastos') ? 'Gastos Administrativos Generales' : 'Costos de Operación y Compras de Materiales';
-      const descUpper = (r.l || '').toUpperCase();
-      if (descUpper.includes('VEHICULO') || descUpper.includes('VEHÍCUL')) {
-        drCodigo = '1.2.1.01'; drNombre = 'Vehículos';
-      } else if (descUpper.includes('MAQUIN') || descUpper.includes('HERRAMIENT')) {
-        drCodigo = '1.2.1.02'; drNombre = 'Maquinaria y Herramientas';
-      } else if (descUpper.includes('COMPUT') || descUpper.includes('LAPTOP')) {
-        drCodigo = '1.2.1.04'; drNombre = 'Equipo de Cómputo';
-      }
-
+      const isCred = (typeof fmEsOperacionCredito === 'function') ? fmEsOperacionCredito(r) : false;
       const lineas = [];
-      if (baseSum > 0) {
-        lineas.push({ cuenta_codigo: drCodigo, cuenta_nombre: drNombre, debito: baseSum, credito: 0, referencia_doc: r.doc || '' });
-      }
-      if (taxSum > 0) {
-        lineas.push({ cuenta_codigo: '1.1.3.01', cuenta_nombre: 'IVA Crédito Fiscal Soportado', debito: taxSum, credito: 0, referencia_doc: r.doc || '' });
-      }
-      lineas.push({ cuenta_codigo: crCodigo, cuenta_nombre: crNombre, debito: 0, credito: totFac, referencia_doc: r.doc || '' });
 
-      // Validar cuadre exacto
+      if (modKey === 'ingresos') {
+        // Principio de Partida Doble — VENTAS (INGRESOS):
+        // Debe (+): Efectivo/Bancos (Contado) o Cuentas por Cobrar (Crédito)
+        // Haber (+): Ingresos por Ventas (base) + IVA Devengado por Pagar (impuesto)
+        const drCodigo = isCred ? '1.1.2.01' : '1.1.1.02.01';
+        const drNombre = isCred ? 'Cuentas Comerciales por Cobrar' : 'Efectivo y Bancos (Entrada por Venta)';
+        if (s >= 0) {
+          lineas.push({ cuenta_codigo: drCodigo, cuenta_nombre: drNombre, debito: totFac, credito: 0, referencia_doc: r.doc || '' });
+          if (baseSum > 0) lineas.push({ cuenta_codigo: '4.1.1.01', cuenta_nombre: 'Ingresos por Ventas y Servicios', debito: 0, credito: baseSum, referencia_doc: r.doc || '' });
+          if (taxSum > 0) lineas.push({ cuenta_codigo: '2.1.3.01', cuenta_nombre: 'IVA Débito Fiscal Devengado', debito: 0, credito: taxSum, referencia_doc: r.doc || '' });
+        } else {
+          // Nota de Crédito sobre venta (reversa Ingreso e IVA al Debe; reduce Efectivo/CxC al Haber)
+          if (baseSum > 0) lineas.push({ cuenta_codigo: '4.1.1.02', cuenta_nombre: 'Devoluciones y Descuentos sobre Ventas (NC)', debito: baseSum, credito: 0, referencia_doc: r.doc || '' });
+          if (taxSum > 0) lineas.push({ cuenta_codigo: '2.1.3.01', cuenta_nombre: 'IVA Débito Fiscal Devengado (Reversión NC)', debito: taxSum, credito: 0, referencia_doc: r.doc || '' });
+          lineas.push({ cuenta_codigo: drCodigo, cuenta_nombre: drNombre, debito: 0, credito: totFac, referencia_doc: r.doc || '' });
+        }
+      } else {
+        // Principio de Partida Doble — COMPRAS / GASTOS / COSTOS:
+        // Debe (+): Gasto / Costo (base) + IVA Crédito Fiscal Soportado (impuesto)
+        // Haber (- Activo / + Pasivo): Salida de Efectivo/Bancos (Contado) o Cuentas por Pagar (Crédito)
+        const orig = isCred ? 'credito' : (r.origen_fondos || 'banco');
+        let crCodigo = '1.1.1.02.01';
+        let crNombre = 'Efectivo y Bancos (Salida por Compra/Gasto)';
+        if (orig === 'banco') {
+          crCodigo = r.cuenta_banco || '1.1.1.02.01';
+          crNombre = (crCodigo === '1.1.1.02.02') ? 'BAC Credomatic' : (crCodigo === '1.1.1.02.03' ? 'Banco de Costa Rica (BCR)' : 'Banco Nacional de Costa Rica (BNCR)');
+        } else if (orig === 'caja') {
+          crCodigo = '1.1.1.01'; crNombre = 'Caja General';
+        } else if (orig === 'credito') {
+          crCodigo = '2.1.1.01'; crNombre = 'Cuentas por Pagar Proveedores';
+        } else if (orig === 'tarjeta') {
+          crCodigo = '2.1.2.01'; crNombre = 'Tarjetas de Crédito por Pagar';
+        } else if (orig === 'aporte_propietario') {
+          crCodigo = '3.1.1.01'; crNombre = 'Capital del Propietario (Aportes)';
+        }
+
+        let drCodigo = (modKey === 'gastos') ? '5.2.1.03' : (modKey === 'compras' ? '5.1.1.01' : '5.1.1.02');
+        let drNombre = (modKey === 'gastos') ? 'Gastos Operativos y Administrativos' : (modKey === 'compras' ? 'Compras / Gastos de Operación' : 'Costos Directos de Operación');
+        const descUpper = (r.l || '').toUpperCase();
+        if (descUpper.includes('ADQ. ACTIVO') || descUpper.includes('VEHICULO') || descUpper.includes('VEHÍCUL')) {
+          drCodigo = '1.2.1.01'; drNombre = 'Propiedad, Planta y Equipo';
+        }
+
+        if (s >= 0) {
+          if (baseSum > 0) lineas.push({ cuenta_codigo: drCodigo, cuenta_nombre: drNombre, debito: baseSum, credito: 0, referencia_doc: r.doc || '' });
+          if (taxSum > 0) lineas.push({ cuenta_codigo: '1.1.3.01', cuenta_nombre: 'IVA Crédito Fiscal Soportado', debito: taxSum, credito: 0, referencia_doc: r.doc || '' });
+          lineas.push({ cuenta_codigo: crCodigo, cuenta_nombre: crNombre, debito: 0, credito: totFac, referencia_doc: r.doc || '' });
+        } else {
+          // Nota de Crédito de proveedor (reversa Salida de Efectivo/CxP al Debe; reduce Gasto e IVA Soportado al Haber)
+          lineas.push({ cuenta_codigo: crCodigo, cuenta_nombre: crNombre, debito: totFac, credito: 0, referencia_doc: r.doc || '' });
+          if (baseSum > 0) lineas.push({ cuenta_codigo: drCodigo, cuenta_nombre: drNombre + ' (NC)', debito: 0, credito: baseSum, referencia_doc: r.doc || '' });
+          if (taxSum > 0) lineas.push({ cuenta_codigo: '1.1.3.01', cuenta_nombre: 'IVA Crédito Fiscal Soportado (NC)', debito: 0, credito: taxSum, referencia_doc: r.doc || '' });
+        }
+      }
+
+      // Validar cuadre exacto de Partida Doble (Debe == Haber)
       const sumD = Math.round(lineas.reduce((a, b) => a + (b.debito || 0), 0) * 100) / 100;
       const sumH = Math.round(lineas.reduce((a, b) => a + (b.credito || 0), 0) * 100) / 100;
       if (Math.abs(sumD - sumH) > 0.01) {
@@ -9964,10 +9985,10 @@
         num_asiento: numAsiento,
         fecha_contable: r.fecha || new Date().toISOString().split('T')[0],
         fecha_registro: new Date().toISOString(),
-        tipo_operacion: (modKey === 'compras' ? 'compra' : (modKey === 'gastos' ? 'gasto' : 'costo')),
+        tipo_operacion: (modKey === 'ingresos' ? 'venta' : (modKey === 'compras' ? 'compra' : (modKey === 'gastos' ? 'gasto' : 'costo'))),
         documento_origen: r.doc || '',
         modulo_origen: modKey,
-        concepto: (r.l || 'Registro de compra/gasto') + (r.prov ? ' - ' + r.prov : ''),
+        concepto: (r.l || (modKey === 'ingresos' ? 'Registro de venta / ingreso' : 'Registro de compra / gasto')) + (r.prov ? ' - ' + r.prov : ''),
         total_debe: sumD,
         total_haber: sumH,
         estado: 'valido',
@@ -12136,11 +12157,8 @@
               if (parts.length < 2) { bal += monto; return; }
               const y = parts[0], mm = parts[1];
 
-              if (isIva) {
-                if (y === curAnio && (curMes === '' || mm === curMes)) bal += monto;
-              } else {
-                if (y < curAnio || (y === curAnio && (curMes === '' || mm <= curMes))) bal += monto;
-              }
+              // Todas las cuentas de Balance General (incluyendo IVA Soportado) son acumulativas al corte (mm <= curMes)
+              if (y < curAnio || (y === curAnio && (curMes === '' || mm <= curMes))) bal += monto;
             });
           }
           return isNaN(bal) ? 0 : bal;
@@ -16288,30 +16306,29 @@
       const newRow = {
         doc: document.getElementById('m_doc').value,
         fecha: document.getElementById('m_date').value,
-        tf: parseFloat(document.getElementById('m_tot_fac').value.replace(/\s/g, '')) || 0,
+        tf: fmParseNum(document.getElementById('m_tot_fac').value),
         l: document.getElementById('m_lbl').value,
         prov: isEgreso ? document.getElementById('m_prov').value : null,
-        tipo: (activeModKey === 'compras' || activeModKey === 'gastos') ? document.getElementById('m_tipo').value : null,
+        tipo: (activeModKey === 'compras' || activeModKey === 'gastos' || activeModKey === 'ingresos') ? (document.getElementById('m_tipo')?.value || 'Contado') : null,
         origen_fondos: origFondosVal,
         cuenta_banco: ctaBancoVal
       };
-      numParams.forEach(k => newRow[k] = parseFloat(document.getElementById('m_' + k).value.replace(/\s/g, '')) || 0);
+      numParams.forEach(k => newRow[k] = fmParseNum(document.getElementById('m_' + k).value));
 
       if (!newRow.fecha) { alert('La fecha es requerida'); return; }
       if (newRow.fecha > new Date().toISOString().split('T')[0]) { alert('La fecha no puede estar en el futuro'); return; }
       if (!newRow.l.trim()) { alert('La descripción es obligatoria'); return; }
 
-      if (newRow.tf <= 0) {
-        const taxSum = (newRow.c05 || 0) + (newRow.c1 || 0) + (newRow.c2 || 0) + (newRow.c4 || 0) + (newRow.c8 || 0) + (newRow.c13 || 0);
-        const baseSum = (newRow.ns || 0) + (newRow.ex || 0);
-        if (taxSum > 0 || baseSum > 0) {
-          newRow.tf = baseSum + taxSum;
-          document.getElementById('m_tot_fac').value = newRow.tf;
-          fmtInp(document.getElementById('m_tot_fac'));
-        } else {
-          alert('El importe de la factura debe ser mayor a 0.\n\nPor favor, ingresa el Total Factura o los montos desglosados.');
-          return;
-        }
+      // Calcular Total Factura real (Base Imponible + IVA exacto) para garantizar Partida Doble exacta
+      const calcBase = (newRow.ns || 0) + (newRow.ex || 0) + (newRow.c05 || 0) + (newRow.c1 || 0) + (newRow.c2 || 0) + (newRow.c4 || 0) + (newRow.c8 || 0) + (newRow.c13 || 0);
+      const calcIva = (newRow.c05 || 0) * 0.005 + (newRow.c1 || 0) * 0.01 + (newRow.c2 || 0) * 0.02 + (newRow.c4 || 0) * 0.04 + (newRow.c8 || 0) * 0.08 + (newRow.c13 || 0) * 0.13;
+      const calcTotalExacto = Math.round((calcBase + calcIva) * 100) / 100;
+      if (calcTotalExacto > 0) {
+        newRow.tf = calcTotalExacto;
+        document.getElementById('m_tot_fac').value = fmFormatNumEspacios(newRow.tf, 2, 2);
+      } else if (newRow.tf <= 0) {
+        alert('El importe de la factura debe ser mayor a 0.\n\nPor favor, ingresa el Total Factura o los montos desglosados.');
+        return;
       }
 
       if (editIndex !== null) {
@@ -16328,8 +16345,8 @@
         return;
       }
 
-      // Generar asiento contable de partida doble
-      if (isEgreso && typeof generarAsientoContableOperacion === 'function') {
+      // Generar asiento contable de partida doble (tanto para Ventas/Ingresos como para Compras/Gastos/Costos)
+      if ((isEgreso || activeModKey === 'ingresos') && typeof generarAsientoContableOperacion === 'function') {
         const aid = generarAsientoContableOperacion(activeModKey, newRow);
         if (aid) newRow.asiento_id = aid;
       }
@@ -17933,14 +17950,14 @@
           <div class="fm-rep-cur">(Expresado en Colones Costarricenses · ₡ · Normas NIIF / NIC 1)</div>
         </div>
 
-        <!-- Disposición en 2 Columnas NIIF -->
+        <!-- Disposición en 2 Columnas NIIF / PCGA (Partida Doble) -->
         <div class="fm-bg-grid" style="gap:24px; margin-top:14px; margin-bottom:20px;">
-          <!-- COLUMNA IZQUIERDA: 1. ACTIVOS -->
+          <!-- COLUMNA IZQUIERDA: 1. ACTIVOS (Naturaleza Deudora: Debe + / Haber -) -->
           <div>
             <table class="fm-rep-table">
               <thead>
                 <tr>
-                  <th style="text-align:left;">1. ACTIVO</th>
+                  <th style="text-align:left;">1. ACTIVO <span style="font-size:10px; font-weight:600; opacity:0.85;">(Debe + · Haber -)</span></th>
                   <th style="text-align:right; width:130px;">SALDO (₡)</th>
                 </tr>
               </thead>
@@ -17971,12 +17988,12 @@
             </table>
           </div>
 
-          <!-- COLUMNA DERECHA: 2. PASIVOS Y PATRIMONIO -->
+          <!-- COLUMNA DERECHA: 2. PASIVOS Y PATRIMONIO (Naturaleza Acreedora: Debe - / Haber +) -->
           <div>
             <table class="fm-rep-table">
               <thead>
                 <tr>
-                  <th style="text-align:left;">2. PASIVO Y PATRIMONIO</th>
+                  <th style="text-align:left;">2. PASIVO Y PATRIMONIO <span style="font-size:10px; font-weight:600; opacity:0.85;">(Debe - · Haber +)</span></th>
                   <th style="text-align:right; width:130px;">SALDO (₡)</th>
                 </tr>
               </thead>
@@ -18002,8 +18019,20 @@
                 <tr class="fm-rep-cat"><td colspan="2">2.3 PATRIMONIO NETO</td></tr>
                 ${patRows}
                 <tr>
-                  <td class="fm-rep-item">${lblUtil}</td>
-                  <td class="fm-rep-num"><span id="bg_ut">${fN(utilNeta)}</span></td>
+                  <td class="fm-rep-item" style="color:#047857; padding-left:16px; font-size:11.5px;">( + ) Ingresos / Ventas del Período <span style="opacity:0.75;">(Haber +)</span></td>
+                  <td class="fm-rep-num" style="color:#047857; font-size:11.5px;">${fN(dER.v + (dER.oi || 0))}</td>
+                </tr>
+                <tr>
+                  <td class="fm-rep-item" style="color:#b91c1c; padding-left:16px; font-size:11.5px;">( - ) Compras, Costos y Gastos <span style="opacity:0.75;">(Debe + · Salida Efectivo/CxP)</span></td>
+                  <td class="fm-rep-num" style="color:#b91c1c; font-size:11.5px;">- ${fN(dER.cmv + dER.go + (dER.og || 0))}</td>
+                </tr>
+                ${(dER.gastoDeprec || 0) > 0 ? `<tr>
+                  <td class="fm-rep-item" style="color:#b91c1c; padding-left:16px; font-size:11.5px;">( - ) Depreciación y Amortización <span style="opacity:0.75;">(Debe +)</span></td>
+                  <td class="fm-rep-num" style="color:#b91c1c; font-size:11.5px;">- ${fN(dER.gastoDeprec)}</td>
+                </tr>` : ''}
+                <tr>
+                  <td class="fm-rep-item" style="font-weight:700;">${lblUtil}</td>
+                  <td class="fm-rep-num" style="font-weight:700;"><span id="bg_ut">${fN(utilNeta)}</span></td>
                 </tr>
                 <span id="bg_cap_tot" style="display:none;">${fN(sumCap)}</span>
                 <span id="bg_res_tot" style="display:none;">${fN(sumRes + sumResul)}</span>
@@ -18018,6 +18047,43 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- 3.5 Esquema de Partida Doble (PCGA / NIIF) -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
+          <div style="font-size:11px; font-weight:800; color:#1e3a5f; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">
+            ⚖️ Principio de Partida Doble Aplicado (PCGA / NIIF)
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; font-size:11px;">
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">ACTIVO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#0f172a; text-align:center; margin-top:4px;">₡${fN(tot_activos)}</div>
+            </div>
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">PASIVO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#dc2626; text-align:center; margin-top:4px;">₡${fN(tot_pasivos)}</div>
+            </div>
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+              <div style="font-weight:800; color:#0f172a; border-bottom:1.5px solid #0f172a; padding-bottom:3px; margin-bottom:5px; text-align:center;">PATRIMONIO</div>
+              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#0e7490; text-align:center; margin-top:4px;">₡${fN(tot_patrimonio)}</div>
+            </div>
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+              <div style="font-weight:800; color:#047857; border-bottom:1.5px solid #047857; padding-bottom:3px; margin-bottom:5px; text-align:center;">INGRESOS (Ventas)</div>
+              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#b91c1c; font-weight:800;">Debe (-)</span><span style="color:#15803d; font-weight:800;">Haber (+)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#047857; text-align:center; margin-top:4px;">₡${fN(dER.v + (dER.oi || 0))}</div>
+            </div>
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+              <div style="font-weight:800; color:#b91c1c; border-bottom:1.5px solid #b91c1c; padding-bottom:3px; margin-bottom:5px; text-align:center;">COMPRAS / GASTOS</div>
+              <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#15803d; font-weight:800;">Debe (+)</span><span style="color:#b91c1c; font-weight:800;">Haber (-)</span></div>
+              <div style="font-family:'Roboto Mono',monospace; font-weight:800; color:#b91c1c; text-align:center; margin-top:4px;">₡${fN(dER.cmv + dER.go + (dER.gastoDeprec || 0) + (dER.og || 0))}</div>
+            </div>
+          </div>
+          <div style="font-size:10.5px; color:#475569; margin-top:8px;">
+            <strong>Regla automática:</strong> Cada <strong>Compra / Gasto / Costo</strong> se registra como gasto al <strong>Debe (+)</strong> con contrapartida en <strong>Salida de Efectivo (Haber -)</strong> o CxP (Haber +) + IVA Soportado (Debe +). Cada <strong>Venta</strong> se registra como <strong>Ingreso al Haber (+)</strong> con contrapartida en <strong>Entrada de Efectivo / CxC (Debe +)</strong> + IVA Devengado (Haber +).
           </div>
         </div>
 
@@ -32422,11 +32488,11 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
     }
     function fmCalcTotalFilaOp(r) {
       if (!r) return 0;
-      const tf = parseFloat(r.tf) || 0;
-      if (tf > 0) return Math.round(tf * 100) / 100;
       const taxSum = ((parseFloat(r.c05) || 0) * 0.005 + (parseFloat(r.c1) || 0) * 0.01 + (parseFloat(r.c2) || 0) * 0.02 + (parseFloat(r.c4) || 0) * 0.04 + (parseFloat(r.c8) || 0) * 0.08 + (parseFloat(r.c13) || 0) * 0.13);
       const baseSum = ((parseFloat(r.c05) || 0) + (parseFloat(r.c1) || 0) + (parseFloat(r.c2) || 0) + (parseFloat(r.c4) || 0) + (parseFloat(r.c8) || 0) + (parseFloat(r.c13) || 0) + (parseFloat(r.ex) || 0) + (parseFloat(r.ns) || 0));
-      return Math.round((baseSum + taxSum) * 100) / 100;
+      const calcExacto = Math.round((baseSum + taxSum) * 100) / 100;
+      if (calcExacto > 0) return calcExacto;
+      return Math.round((parseFloat(r.tf) || 0) * 100) / 100;
     }
 
     // ── PASO 3: SINCRONIZACIÓN AUTOMÁTICA DE CONTRAPARTIDAS OPERATIVAS ──
@@ -32472,9 +32538,9 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
             validOpIds.add(rowId);
 
             const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
-            const taxSum = Math.round(((r.c05 || 0) * 0.005 + (r.c1 || 0) * 0.01 + (r.c2 || 0) * 0.02 + (r.c4 || 0) * 0.04 + (r.c8 || 0) * 0.08 + (r.c13 || 0) * 0.13) * 100) / 100;
-            const baseSum = Math.round(((r.c05 || 0) + (r.c1 || 0) + (r.c2 || 0) + (r.c4 || 0) + (r.c8 || 0) + (r.c13 || 0) + (r.ex || 0) + (r.ns || 0)) * 100) / 100;
-            const totalFac = Math.round((parseFloat(r.tf) || (baseSum + taxSum)) * 100) / 100;
+            const taxSum = Math.round(((parseFloat(r.c05) || 0) * 0.005 + (parseFloat(r.c1) || 0) * 0.01 + (parseFloat(r.c2) || 0) * 0.02 + (parseFloat(r.c4) || 0) * 0.04 + (parseFloat(r.c8) || 0) * 0.08 + (parseFloat(r.c13) || 0) * 0.13) * 100) / 100;
+            const baseSum = Math.round(((parseFloat(r.c05) || 0) + (parseFloat(r.c1) || 0) + (parseFloat(r.c2) || 0) + (parseFloat(r.c4) || 0) + (parseFloat(r.c8) || 0) + (parseFloat(r.c13) || 0) + (parseFloat(r.ex) || 0) + (parseFloat(r.ns) || 0)) * 100) / 100;
+            const totalFac = Math.round(((baseSum + taxSum) > 0 ? (baseSum + taxSum) : (parseFloat(r.tf) || 0)) * 100) / 100;
             if (totalFac <= 0) return;
 
             const isCred = fmEsOperacionCredito(r);
@@ -32521,8 +32587,8 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
           });
         }
 
-        // 2. Procesar Compras y Gastos (Egresos)
-        ['compras', 'gastos'].forEach(modKey => {
+        // 2. Procesar Compras, Gastos y Costos (Egresos -> Gasto/Costo al Debe + Salida de Efectivo o CxP al Haber)
+        ['compras', 'gastos', 'costos'].forEach(modKey => {
           if (MODS[modKey] && Array.isArray(MODS[modKey].rows)) {
             MODS[modKey].rows.forEach((r, idx) => {
               if (!r || !r.fecha) return;
@@ -32530,12 +32596,12 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
               validOpIds.add(rowId);
 
               const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
-              const taxSum = Math.round(((r.c05 || 0) * 0.005 + (r.c1 || 0) * 0.01 + (r.c2 || 0) * 0.02 + (r.c4 || 0) * 0.04 + (r.c8 || 0) * 0.08 + (r.c13 || 0) * 0.13) * 100) / 100;
-              const baseSum = Math.round(((r.c05 || 0) + (r.c1 || 0) + (r.c2 || 0) + (r.c4 || 0) + (r.c8 || 0) + (r.c13 || 0) + (r.ex || 0) + (r.ns || 0)) * 100) / 100;
-              const totalFac = Math.round((parseFloat(r.tf) || (baseSum + taxSum)) * 100) / 100;
+              const taxSum = Math.round(((parseFloat(r.c05) || 0) * 0.005 + (parseFloat(r.c1) || 0) * 0.01 + (parseFloat(r.c2) || 0) * 0.02 + (parseFloat(r.c4) || 0) * 0.04 + (parseFloat(r.c8) || 0) * 0.08 + (parseFloat(r.c13) || 0) * 0.13) * 100) / 100;
+              const baseSum = Math.round(((parseFloat(r.c05) || 0) + (parseFloat(r.c1) || 0) + (parseFloat(r.c2) || 0) + (parseFloat(r.c4) || 0) + (parseFloat(r.c8) || 0) + (parseFloat(r.c13) || 0) + (parseFloat(r.ex) || 0) + (parseFloat(r.ns) || 0)) * 100) / 100;
+              const totalFac = Math.round(((baseSum + taxSum) > 0 ? (baseSum + taxSum) : (parseFloat(r.tf) || 0)) * 100) / 100;
               if (totalFac <= 0) return;
 
-              const isCred = fmEsOperacionCredito(r);
+              const isCred = fmEsOperacionCredito(r) || String(r.origen_fondos || '').toLowerCase() === 'tarjeta';
               const isActivoFijo = (r.l || '').toUpperCase().includes('ADQ. ACTIVO');
 
               if (!isActivoFijo) {
