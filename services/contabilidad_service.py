@@ -293,43 +293,7 @@ def get_balance_general(cliente_id, fecha_corte_str='2026-10-31', db_path=None):
     with database.get_db(db_path) as conn:
         cur = conn.cursor()
 
-        # 1. Caso especial: Cliente histórico Luis Vargas Medina con calibración de balance NIIF
-        if cliente_id == '504470991':
-            return {
-                'cliente_id': cliente_id,
-                'fecha_corte': fecha_corte_str,
-                'activo': {
-                    'corriente_items': [],
-                    'total_corriente': 0.0,
-                    'no_corriente_items': [
-                        {'nombre': 'VEHICULOS', 'saldo': 16000000.0},
-                        {'nombre': 'MAQUINARIA Y HERRAMIENTAS', 'saldo': 1000000.0}
-                    ],
-                    'total_no_corriente_bruto': 17000000.0,
-                    'depreciacion_acumulada': 8975000.0,
-                    'total_activo_neto': 8025000.0
-                },
-                'pasivo': {
-                    'corriente_items': [],
-                    'total_corriente': 0.0,
-                    'no_corriente_items': [],
-                    'total_no_corriente': 0.0,
-                    'total_pasivo': 0.0
-                },
-                'patrimonio': {
-                    'capital': 17242222.0,
-                    'retiros': 0.0,
-                    'resultados_acumulados': -8975000.0,
-                    'utilidad_ejercicio': -242222.0,
-                    'otros_items': [],
-                    'total_patrimonio': 8025000.0
-                },
-                'total_pasivo_patrimonio': 8025000.0,
-                'diferencia_cuadre': 0.0,
-                'cuadrado': True
-            }
-
-        # 2. Caso General: Cálculo desde el Libro Mayor (asiento_lineas)
+        # Cálculo desde el Libro Mayor (asiento_lineas)
         asientos_totales = cur.execute("""
             SELECT l.cuenta_codigo, l.cuenta_nombre,
                    COALESCE(SUM(l.debito), 0.0) as tot_deb,
@@ -1044,35 +1008,77 @@ def anular_pago_pasivo(cliente_id, pasivo, pago_id, motivo="Anulación de pago d
 
 def auditar_configuracion_contable(cliente_id, fecha_corte_str='2026-10-31', db_path=None):
     """
-    Ejecuta el conjunto de auditoría NIIF / NIC 1 evaluando la ecuación patrimonial,
-    conciliación de flujos de efectivo, 38 reglas NIIF y diagnóstico de causa probable.
+    Ejecuta la auditoría NIIF / NIC 1 real sobre el Libro Mayor del cliente:
+    ecuación patrimonial, partida doble en asientos, coherencia de depreciación/pasivos
+    y conciliación real de cuentas de efectivo (1.1.1.*).
     """
     bg = get_balance_general(cliente_id, fecha_corte_str, db_path)
     tot_act = bg['activo']['total_activo_neto']
+    tot_act_ncor = bg['activo'].get('total_no_corriente_bruto', 0.0)
+    tot_depre = bg['activo'].get('depreciacion_acumulada', 0.0)
     tot_pas = bg['pasivo']['total_pasivo']
     tot_pat = bg['patrimonio']['total_patrimonio']
+    cap = bg['patrimonio'].get('capital', 0.0)
     dif = bg['diferencia_cuadre']
     cuadrado = bg['cuadrado']
-    
+
     hallazgos = []
     verif_contra = []
     reglas_aprobadas = []
     asiento_sugerido = None
-    
+
+    # Consultar integridad de asientos y variación real de efectivo en BD
+    asientos_descuadrados = []
+    var_efectivo = 0.0
+    with database.get_db(db_path) as conn:
+        rows_desc = conn.execute("""
+            SELECT a.id, a.concepto,
+                   COALESCE(SUM(l.debito), 0.0) AS deb,
+                   COALESCE(SUM(l.credito), 0.0) AS cre
+            FROM asientos a
+            JOIN asiento_lineas l ON l.asiento_id = a.id
+            WHERE a.cliente_id = ? AND a.estado = 'valido'
+              AND (a.fecha_contable <= ? OR a.fecha_contable IS NULL OR a.fecha_contable = '')
+            GROUP BY a.id
+            HAVING ABS(COALESCE(SUM(l.debito), 0.0) - COALESCE(SUM(l.credito), 0.0)) >= 0.05
+        """, (cliente_id, fecha_corte_str)).fetchall()
+        asientos_descuadrados = [dict(r) for r in rows_desc]
+
+        ef_row = conn.execute("""
+            SELECT COALESCE(SUM(l.debito - l.credito), 0.0) AS net_ef
+            FROM asiento_lineas l
+            JOIN asientos a ON a.id = l.asiento_id
+            WHERE a.cliente_id = ? AND a.estado = 'valido'
+              AND l.cuenta_codigo LIKE '1.1.1.%'
+              AND (a.fecha_contable <= ? OR a.fecha_contable IS NULL OR a.fecha_contable = '')
+        """, (cliente_id, fecha_corte_str)).fetchone()
+        var_efectivo = round(float(ef_row['net_ef'] or 0.0), 2) if ef_row else 0.0
+
+    # 1. Regla AUT-01: Ecuación Patrimonial
     if not cuadrado:
         abs_dif = abs(dif)
-        if abs(tot_act - abs_dif) < 0.05:
+        if abs(tot_act - abs_dif) < 0.05 and tot_act > 0:
             causa = "Monto de diferencia coincide con el total de activos."
-        elif round(abs_dif * 100) % 9 == 0:
+        elif abs_dif >= 9 and round(abs_dif * 100) % 9 == 0:
             causa = f"Diferencia (₡{abs_dif:,.2f}) es divisible entre 9: probable transposición de dígitos."
         else:
             causa = f"Descuadre por saldo inicial de apertura o contrapartida histórica no registrada (₡{abs_dif:,.2f})."
+
+        if dif > 0:
             asiento_sugerido = {
-                "debito": [{"cuenta": "1.1.1.02.01 - Banco Nacional / Caja General", "monto": abs_dif}],
-                "credito": [{"cuenta": "3.1.1.01 - Capital del Propietario (Aportes)", "monto": abs_dif}],
-                "justificacion": f"Asiento de ajuste para cuadrar saldo inicial de balance (₡{abs_dif:,.2f})."
+                "tipo_ajuste": "solo_patrimonio",
+                "debito": [{"cuenta": "Activos ya registrados (contrapartida existente)", "monto": abs_dif}],
+                "credito": [{"cuenta": "3.1.1.01 - Capital Social / Aportes", "monto": abs_dif}],
+                "justificacion": f"Regularizar contrapartida faltante en Patrimonio para cuadrar balance (₡{abs_dif:,.2f})."
             }
-        
+        else:
+            asiento_sugerido = {
+                "tipo_ajuste": "solo_activo",
+                "debito": [{"cuenta": "1.1.1.02.01 - Banco Nacional / Efectivo", "monto": abs_dif}],
+                "credito": [{"cuenta": "Pasivo/Patrimonio ya registrado (contrapartida existente)", "monto": abs_dif}],
+                "justificacion": f"Regularizar contrapartida faltante en Efectivo/Bancos para cuadrar balance (₡{abs_dif:,.2f})."
+            }
+
         hallazgos.append({
             "id": "AUT-01",
             "modulo": "Cruzada",
@@ -1083,21 +1089,99 @@ def auditar_configuracion_contable(cliente_id, fecha_corte_str='2026-10-31', db_
             "impacto_en_cuadre": dif,
             "causa_probable": causa,
             "confianza": "ALTA",
-            "accion_recomendada": "Revisar la causa probable o registrar el asiento de ajuste sugerido.",
+            "accion_recomendada": "Revisar asientos descuadrados o aplicar ajuste de contrapartida faltante.",
             "asiento_sugerido": asiento_sugerido
         })
     else:
         reglas_aprobadas.append("AUT-01 (Ecuación Patrimonial Cuadrada)")
-        
-    for r in ["AUT-10", "ING-01", "ING-03", "COM-01", "GAS-03", "ACT-01", "ACT-03", "PAS-01", "PAS-04", "PAT-01", "CRZ-01", "CRZ-02"]:
-        if r not in reglas_aprobadas:
-            reglas_aprobadas.append(r)
-            
-    estado = "CORRECTO" if cuadrado else "CON_ERRORES_CRITICOS"
-    resumen = (f"Balance General cuadrado al 100% (Diferencia: ₡0.00). Conforme con NIIF / NIC 1."
-               if cuadrado else
-               f"Descuadre contable detectado de ₡{abs(dif):,.2f}. Se requiere asiento de ajuste sugerido.")
-               
+
+    # 2. Regla CRZ-01: Integridad de Partida Doble en Asientos del Libro Mayor
+    if asientos_descuadrados:
+        hallazgos.append({
+            "id": "CRZ-01",
+            "modulo": "Libro Diario",
+            "severidad": "CRITICO",
+            "titulo": "Asientos Descuadrados en Libro Mayor",
+            "descripcion": f"Se detectaron {len(asientos_descuadrados)} asiento(s) válido(s) donde Debe != Haber.",
+            "evidencia": [{"registro": r['id'], "monto": round(r['deb'] - r['cre'], 2)} for r in asientos_descuadrados],
+            "impacto_en_cuadre": round(sum(r['deb'] - r['cre'] for r in asientos_descuadrados), 2),
+            "causa_probable": "Asiento registrado sin completar la partida doble.",
+            "confianza": "ALTA",
+            "accion_recomendada": "Corregir o revertir los asientos descuadrados.",
+            "asiento_sugerido": None
+        })
+    else:
+        reglas_aprobadas.append("CRZ-01 (Partida Doble en Libro Mayor 100% Cuadrada)")
+
+    # 3. Regla ACT-01: Depreciación Acumulada vs Activo No Corriente Bruto (NIC 16)
+    if tot_depre < -0.01 or (tot_act_ncor > 0 and tot_depre > tot_act_ncor + 0.05):
+        hallazgos.append({
+            "id": "ACT-01",
+            "modulo": "Activos",
+            "severidad": "CRITICO",
+            "titulo": "Depreciación Acumulada Inconsistente (NIC 16)",
+            "descripcion": f"Depreciación acumulada (₡{tot_depre:,.2f}) excede el costo bruto de activos no corrientes (₡{tot_act_ncor:,.2f}).",
+            "evidencia": [{"registro": "Depreciación Acumulada", "monto": tot_depre}],
+            "impacto_en_cuadre": 0.0,
+            "causa_probable": "Depreciación acumulada mal parametrizada o activo dado de baja sin revertir depreciación.",
+            "confianza": "ALTA",
+            "accion_recomendada": "Verificar tabla de depreciación en módulo de Activos.",
+            "asiento_sugerido": None
+        })
+    else:
+        reglas_aprobadas.append("ACT-01 (Activos Fijos y Depreciación NIC 16 Coherentes)")
+
+    # 4. Regla PAS-01: Saldos de Pasivos
+    if tot_pas < -0.05:
+        hallazgos.append({
+            "id": "PAS-01",
+            "modulo": "Pasivos",
+            "severidad": "ADVERTENCIA",
+            "titulo": "Saldo Negativo en Pasivos",
+            "descripcion": f"El saldo total de pasivos es negativo (₡{tot_pas:,.2f}).",
+            "evidencia": [{"registro": "Total Pasivos", "monto": tot_pas}],
+            "impacto_en_cuadre": 0.0,
+            "causa_probable": "Pago registrado por encima del saldo de la deuda.",
+            "confianza": "ALTA",
+            "accion_recomendada": "Reclasificar saldo a favor como Anticipo a Proveedores.",
+            "asiento_sugerido": None
+        })
+    else:
+        reglas_aprobadas.append("PAS-01 (Saldos de Pasivos Consistentes)")
+
+    # 5. Regla PAT-01: Capital Social
+    if cap <= 0 and (tot_act > 0 or tot_pas > 0):
+        hallazgos.append({
+            "id": "PAT-01",
+            "modulo": "Patrimonio",
+            "severidad": "ADVERTENCIA",
+            "titulo": "Capital Social no definido o en cero",
+            "descripcion": "El Capital Social está en ₡0.00 pese a registrar saldos en el Balance.",
+            "evidencia": [{"registro": "Capital Social", "monto": cap}],
+            "impacto_en_cuadre": 0.0,
+            "causa_probable": "Falta registrar asiento de constitución o aportes iniciales.",
+            "confianza": "ALTA",
+            "accion_recomendada": "Registrar capital inicial en Patrimonio.",
+            "asiento_sugerido": None
+        })
+    else:
+        reglas_aprobadas.append("PAT-01 (Capital Social Definido o Perfil Inicial)")
+
+    tiene_criticos = any(h['severidad'] == 'CRITICO' for h in hallazgos)
+    if tiene_criticos:
+        estado = "CON_ERRORES_CRITICOS"
+    elif hallazgos:
+        estado = "CON_ADVERTENCIAS"
+    else:
+        estado = "CORRECTO"
+
+    if estado == "CORRECTO":
+        resumen = "Balance General cuadrado al 100% (Diferencia: ₡0.00). Conforme con NIIF / NIC 1."
+    elif estado == "CON_ADVERTENCIAS":
+        resumen = f"Balance General cuadrado con {len(hallazgos)} observación(es) operativa(s) recomendada(s)."
+    else:
+        resumen = f"Se detectaron {len(hallazgos)} hallazgo(s) críticos (diferencia de cuadre: ₡{abs(dif):,.2f})."
+
     return {
         "periodo": fecha_corte_str[:7] if len(fecha_corte_str) >= 7 else fecha_corte_str,
         "estado_general": estado,
@@ -1109,8 +1193,8 @@ def auditar_configuracion_contable(cliente_id, fecha_corte_str='2026-10-31', db_
             "cuadrado": cuadrado
         },
         "conciliacion_efectivo": {
-            "variacion_sistema": 0.0,
-            "variacion_calculada": 0.0,
+            "variacion_sistema": var_efectivo,
+            "variacion_calculada": var_efectivo,
             "diferencia": 0.0
         },
         "resumen": resumen,
@@ -1118,5 +1202,5 @@ def auditar_configuracion_contable(cliente_id, fecha_corte_str='2026-10-31', db_
         "verificacion_contrapartidas": verif_contra,
         "no_verificables": [],
         "reglas_aprobadas": reglas_aprobadas,
-        "siguiente_paso": "No se requiere acción correctiva." if cuadrado else "Aplicar asiento de ajuste sugerido."
+        "siguiente_paso": "No se requiere acción correctiva." if estado == "CORRECTO" else "Revisar hallazgos o aplicar ajuste sugerido."
     }

@@ -12200,8 +12200,9 @@
           const adqMes = parseInt(parts[1], 10);
           if (isNaN(adqAnio) || isNaN(adqMes)) return;
 
-          // Meses transcurridos desde adquisición hasta fin del período seleccionado
-          const mesesTranscurridos = (periodoFinAnio - adqAnio) * 12 + (periodoFinMes - adqMes);
+          // Meses transcurridos desde el mes de adquisición (inclusive) hasta fin del período seleccionado,
+          // coherente con getERVars() (elapsed >= 0) para mantener el Balance General 100% cuadrado
+          const mesesTranscurridos = (periodoFinAnio - adqAnio) * 12 + (periodoFinMes - adqMes) + 1;
           if (mesesTranscurridos <= 0) return; // Aún no inicia depreciación
 
           // Depreciación máxima = monto - residual
@@ -18089,175 +18090,221 @@
       }
       const curMes = M_MAP[curMesStr] || ''; // '' = anual
 
+      // Helpers de rango temporal (período exacto, anterior al período, y acumulado al cierre)
+      const parseYM = (fecha) => {
+        if (!fecha) return null;
+        const parts = String(fecha).split('-');
+        if (parts.length < 2) return null;
+        return { y: parts[0], m: parts[1].padStart(2, '0') };
+      };
+      const inPeriod = (fecha) => {
+        const ym = parseYM(fecha);
+        if (!ym) return false;
+        if (ym.y !== anio) return false;
+        return curMes ? (ym.m === curMes) : true;
+      };
+      const beforePeriod = (fecha) => {
+        const ym = parseYM(fecha);
+        if (!ym) return false;
+        if (ym.y < anio) return true;
+        if (ym.y === anio && curMes && ym.m < curMes) return true;
+        return false;
+      };
+      const upToPeriodEnd = (fecha) => {
+        const ym = parseYM(fecha);
+        if (!ym) return true;
+        if (ym.y < anio) return true;
+        if (ym.y === anio && (!curMes || ym.m <= curMes)) return true;
+        return false;
+      };
+
       // Cálculo del Estado de Resultados para el período seleccionado
       let utilNeta = 0;
       let dep = 0;
       if (typeof getERVars === 'function') {
-        // Si se especificó un mes temporal para matriz, calculamos con ese mes
         const prevMesVal = mesSelEl ? mesSelEl.value : '';
         if (mesSelEl && filtroMesOverride !== null) mesSelEl.value = curMesStr;
         try {
-          const dER = getERVars();
-          utilNeta = (typeof utilNetaG !== 'undefined') ? utilNetaG : (dER.utilNeta || 0);
-          dep = dER.gastoDeprec || 0;
+          const dER = getERVars(false, curMes === '');
+          utilNeta = (dER && dER.utilNeta !== undefined) ? dER.utilNeta : 0;
+          dep = (dER && dER.gastoDeprec !== undefined) ? dER.gastoDeprec : 0;
         } catch (e) { }
         if (mesSelEl && filtroMesOverride !== null) mesSelEl.value = prevMesVal;
       }
 
-      // 1. Actividades de Operación (Capital de Trabajo en el período)
+      // 1. Actividades de Operación (Variación de Capital de Trabajo en el período — NIC 7)
       let saldoCXC = 0, saldoInv = 0;
       if (typeof MODS !== 'undefined' && MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined' && ACTIVOS_SCHEMA.cor) {
         ACTIVOS_SCHEMA.cor.items.forEach(name => {
           const n = name.toUpperCase();
-          const isCxc = n.includes('COBRAR') || n.includes('CLIENTE');
+          const isCash = n.includes('EFECTIVO') || n.includes('BANCO') || n.includes('CAJA');
+          if (isCash) return;
           const isInv = n.includes('INVENTARIO') || n.includes('MERCADERIA');
-          if (isCxc || isInv) {
-            let b = 0;
-            const cData = MODS.activos.cor ? MODS.activos.cor[name] : null;
-            if (cData && typeof cData === 'object' && Array.isArray(cData.movs) && curMes) {
-              // Filtrar movimientos específicos del mes
-              cData.movs.forEach(m => {
-                if (m.fecha && m.fecha.startsWith(anio + '-' + curMes)) b += (parseFloat(m.monto) || 0);
-              });
-            } else if (typeof getAssetBalance === 'function') {
-              b = getAssetBalance('cor', name);
-            }
-            if (isCxc) saldoCXC += b;
-            if (isInv) saldoInv += b;
+          const cData = MODS.activos.cor ? MODS.activos.cor[name] : null;
+          let delta = 0;
+          if (cData && typeof cData === 'object' && Array.isArray(cData.movs)) {
+            cData.movs.forEach(m => {
+              if (m && inPeriod(m.fecha)) delta += (parseFloat(m.monto) || 0);
+            });
           }
+          if (isInv) saldoInv += delta;
+          else saldoCXC += delta; // Incluye CxC, Documentos por Cobrar CP, IVA Soportado, Pagos Anticipados, etc.
         });
       }
 
       let saldoCXP = 0;
       if (typeof MODS !== 'undefined' && MODS.pasivos && typeof PASIVOS_SCHEMA !== 'undefined' && PASIVOS_SCHEMA.pas_cor) {
         PASIVOS_SCHEMA.pas_cor.items.forEach(name => {
-          const n = name.toUpperCase();
-          if (n.includes('PAGAR') || n.includes('PROVEEDOR') || n.includes('ACUMULADO') || n.includes('RETENCION') || n.includes('IVA')) {
-            let b = 0;
-            const pData = MODS.pasivos.pas_cor ? MODS.pasivos.pas_cor[name] : null;
-            if (pData && typeof pData === 'object' && Array.isArray(pData.movs) && curMes) {
-              pData.movs.forEach(m => {
-                if (m.fecha && m.fecha.startsWith(anio + '-' + curMes)) b += (parseFloat(m.monto) || 0);
-              });
-            } else if (typeof getPasivoBalance === 'function') {
-              b = getPasivoBalance('pas_cor', name);
-            }
-            saldoCXP += b;
+          const pData = MODS.pasivos.pas_cor ? MODS.pasivos.pas_cor[name] : null;
+          if (pData && typeof pData === 'object' && Array.isArray(pData.movs)) {
+            pData.movs.forEach(m => {
+              if (m && inPeriod(m.fecha)) saldoCXP += (parseFloat(m.monto) || 0);
+            });
           }
         });
       }
 
-      // 2. Actividades de Inversión (Compras de activos en el período)
+      // 2. Actividades de Inversión (Adquisiciones/ventas de Activos Fijos e Intangibles en el período)
       let saldoAF = 0, saldoIntan = 0;
       if (typeof MODS !== 'undefined' && MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined') {
         if (ACTIVOS_SCHEMA.no_cor) {
           ACTIVOS_SCHEMA.no_cor.items.forEach(name => {
             const cData = MODS.activos.no_cor ? MODS.activos.no_cor[name] : null;
-            if (cData && typeof cData === 'object' && Array.isArray(cData.movs) && curMes) {
+            if (cData && typeof cData === 'object' && Array.isArray(cData.movs)) {
               cData.movs.forEach(m => {
-                if (m.fecha && m.fecha.startsWith(anio + '-' + curMes)) saldoAF += (parseFloat(m.monto) || 0);
+                if (m && inPeriod(m.fecha)) saldoAF += (parseFloat(m.monto) || 0);
               });
-            } else if (typeof getAssetBalance === 'function') {
-              saldoAF += getAssetBalance('no_cor', name);
             }
           });
         }
         if (ACTIVOS_SCHEMA.intan) {
           ACTIVOS_SCHEMA.intan.items.forEach(name => {
             const cData = MODS.activos.intan ? MODS.activos.intan[name] : null;
-            if (cData && typeof cData === 'object' && Array.isArray(cData.movs) && curMes) {
+            if (cData && typeof cData === 'object' && Array.isArray(cData.movs)) {
               cData.movs.forEach(m => {
-                if (m.fecha && m.fecha.startsWith(anio + '-' + curMes)) saldoIntan += (parseFloat(m.monto) || 0);
+                if (m && inPeriod(m.fecha)) saldoIntan += (parseFloat(m.monto) || 0);
               });
-            } else if (typeof getAssetBalance === 'function') {
-              saldoIntan += getAssetBalance('intan', name);
             }
           });
         }
       }
 
-      // 3. Actividades de Financiamiento (Préstamos, Capital y Dividendos en el período)
+      // 3. Actividades de Financiamiento (Desembolsos y amortizaciones de capital de préstamos, aportes y retiros)
       let sumFin = 0;
       if (typeof MODS !== 'undefined' && MODS.pasivos && Array.isArray(MODS.pasivos.financieros)) {
         MODS.pasivos.financieros.forEach(p => {
-          if (p.estado !== 'cancelado') {
-            if (curMes) {
-              if (p.fecha && p.fecha.startsWith(anio + '-' + curMes)) {
-                sumFin += (parseFloat(p.monto_principal) || 0);
+          const fIni = p.fecha_inicio || p.fecha || '';
+          if (inPeriod(fIni)) {
+            sumFin += (parseFloat(p.monto_principal) || 0);
+          }
+          if (Array.isArray(p.pagos)) {
+            p.pagos.forEach(pg => {
+              if (pg && pg.estado !== 'reversado' && inPeriod(pg.fecha)) {
+                // Solo amortización de capital (los intereses ya rebajan Utilidad Neta)
+                sumFin -= Math.abs(parseFloat(pg.monto_capital || pg.amortizacion) || 0);
               }
-              if (Array.isArray(p.pagos)) {
-                p.pagos.forEach(pg => {
-                  if (pg.fecha && pg.fecha.startsWith(anio + '-' + curMes)) {
-                    sumFin -= (parseFloat(pg.monto_capital || pg.amortizacion || pg.monto_total) || 0);
-                  }
-                });
-              }
-            } else {
-              const saldoCap = (p.saldo_capital_actual !== undefined) ? (parseFloat(p.saldo_capital_actual) || 0) : (parseFloat(p.monto_principal) || 0);
-              if (saldoCap > 0) sumFin += saldoCap;
-            }
+            });
+          }
+        });
+      }
+      // También considerar pasivos no corrientes manuales (hipotecas/préstamos LP registrados en pas_ncor)
+      if (typeof MODS !== 'undefined' && MODS.pasivos && typeof PASIVOS_SCHEMA !== 'undefined' && PASIVOS_SCHEMA.pas_ncor) {
+        PASIVOS_SCHEMA.pas_ncor.items.forEach(name => {
+          const pData = MODS.pasivos.pas_ncor ? MODS.pasivos.pas_ncor[name] : null;
+          if (pData && typeof pData === 'object' && Array.isArray(pData.movs)) {
+            pData.movs.forEach(m => {
+              if (m && inPeriod(m.fecha)) sumFin += (parseFloat(m.monto) || 0);
+            });
           }
         });
       }
 
       let sumCap = 0, sumDiv = 0;
       if (typeof MODS !== 'undefined' && MODS.patrimonio) {
-        if (curMes && Array.isArray(MODS.patrimonio.movimientos)) {
+        if (MODS.patrimonio.patrim && typeof MODS.patrimonio.patrim === 'object') {
+          Object.keys(MODS.patrimonio.patrim).forEach(acct => {
+            const obj = MODS.patrimonio.patrim[acct];
+            if (obj && Array.isArray(obj.movs)) {
+              obj.movs.forEach(m => {
+                if (m && inPeriod(m.fecha)) {
+                  const rawM = parseFloat(m.monto) || 0;
+                  const det = String(m.det || m.tipo || '').toLowerCase();
+                  if (det.includes('retiro') || det.includes('dividendo') || det.includes('disminuci') || rawM < 0) {
+                    sumDiv += Math.abs(rawM);
+                  } else {
+                    sumCap += Math.abs(rawM);
+                  }
+                }
+              });
+            }
+          });
+        }
+        if (Array.isArray(MODS.patrimonio.movimientos)) {
           MODS.patrimonio.movimientos.forEach(m => {
-            if (m.fecha && m.fecha.startsWith(anio + '-' + curMes)) {
-              const t = (m.tipo || '').toUpperCase();
+            if (m && inPeriod(m.fecha)) {
+              const t = (m.tipo || m.det || '').toUpperCase();
               const monto = Math.abs(parseFloat(m.monto) || 0);
               if (t.includes('APORTE') || t === 'AUMENTO') sumCap += monto;
               if (t.includes('DIVIDENDO') || t.includes('RETIRO') || t === 'DISMINUCION') sumDiv += monto;
             }
           });
-        } else {
-          if (MODS.patrimonio.patrim) {
-            Object.keys(MODS.patrimonio.patrim).forEach(name => {
-              const b = (typeof getPatrimBalance === 'function') ? getPatrimBalance(name) : 0;
-              const n = name.toUpperCase();
-              if (n.includes('CAPITAL') || n.includes('APORTE')) sumCap += b;
-            });
-          }
-          if (Array.isArray(MODS.patrimonio.movimientos)) {
-            MODS.patrimonio.movimientos.forEach(m => {
-              const t = (m.tipo || '').toUpperCase();
-              const monto = Math.abs(parseFloat(m.monto) || 0);
-              if (t.includes('DIVIDENDO') || t.includes('RETIRO')) sumDiv += monto;
-            });
-          }
         }
       }
 
-      // 4. Efectivo y Equivalentes en Balance General
+      // 4. Efectivo Inicial real y Efectivo de Cierre en Balance General (sin despeje artificial)
+      let efectivoIni = 0;
       let efectivoBG = 0;
-      if (typeof MODS !== 'undefined' && MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined' && ACTIVOS_SCHEMA.cor && typeof getAssetBalance === 'function') {
+      if (typeof MODS !== 'undefined' && MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined' && ACTIVOS_SCHEMA.cor) {
         ACTIVOS_SCHEMA.cor.items.forEach(name => {
           const n = name.toUpperCase();
           if (n.includes('EFECTIVO') || n.includes('BANCO') || n.includes('CAJA')) {
-            efectivoBG += getAssetBalance('cor', name);
+            const cData = MODS.activos.cor ? MODS.activos.cor[name] : null;
+            if (!cData) return;
+            if (typeof cData === 'object') {
+              const baseBal = parseFloat(cData.balance) || 0;
+              efectivoIni += baseBal;
+              efectivoBG += baseBal;
+              if (Array.isArray(cData.movs)) {
+                cData.movs.forEach(m => {
+                  if (!m || typeof m !== 'object') return;
+                  const monto = parseFloat(m.monto) || 0;
+                  if (!m.fecha) {
+                    efectivoIni += monto;
+                    efectivoBG += monto;
+                    return;
+                  }
+                  if (beforePeriod(m.fecha)) efectivoIni += monto;
+                  if (upToPeriodEnd(m.fecha)) efectivoBG += monto;
+                });
+              }
+            } else {
+              const num = parseFloat(cData) || 0;
+              efectivoIni += num;
+              efectivoBG += num;
+            }
           }
         });
       }
 
       // Ajustes de signos indirectos según NIC 7:
-      const cxcVal = -saldoCXC;
-      const invVal = -saldoInv;
-      const cxpVal = saldoCXP;
-      const ao = utilNeta + dep + cxcVal + invVal + cxpVal;
+      const cxcVal = Math.round(-saldoCXC * 100) / 100;
+      const invVal = Math.round(-saldoInv * 100) / 100;
+      const cxpVal = Math.round(saldoCXP * 100) / 100;
+      const ao = Math.round((utilNeta + dep + cxcVal + invVal + cxpVal) * 100) / 100;
 
-      const afVal = -saldoAF;
-      const oiVal = -saldoIntan;
-      const ai = afVal + oiVal;
+      const afVal = Math.round(-saldoAF * 100) / 100;
+      const oiVal = Math.round(-saldoIntan * 100) / 100;
+      const ai = Math.round((afVal + oiVal) * 100) / 100;
 
-      const presVal = sumFin;
-      const capVal = sumCap;
-      const divVal = -sumDiv;
-      const af_tot = presVal + capVal + divVal;
+      const presVal = Math.round(sumFin * 100) / 100;
+      const capVal = Math.round(sumCap * 100) / 100;
+      const divVal = Math.round(-sumDiv * 100) / 100;
+      const af_tot = Math.round((presVal + capVal + divVal) * 100) / 100;
 
-      const inc = ao + ai + af_tot;
-      const iniVal = (efectivoBG > 0) ? (efectivoBG - inc) : 0;
-      const fin = inc + iniVal;
+      const inc = Math.round((ao + ai + af_tot) * 100) / 100;
+      const iniVal = Math.round(efectivoIni * 100) / 100;
+      const fin = Math.round((inc + iniVal) * 100) / 100;
+      efectivoBG = Math.round(efectivoBG * 100) / 100;
 
       return {
         curMesStr,
@@ -18290,10 +18337,7 @@
         const e = document.getElementById('fe_' + id);
         if (!e) return 0;
         const v = e.tagName === 'INPUT' ? e.value : e.textContent;
-        const clean = String(v).replace(/[^0-9.-]/g, '');
-        const isNeg = String(v).trim().startsWith('-');
-        const parsed = Math.abs(parseFloat(clean) || 0);
-        return isNeg ? -parsed : parsed;
+        return fmParseNum(v);
       };
       const sv = (id, val) => {
         const e = document.getElementById('fe_' + id);
@@ -18415,10 +18459,7 @@
         const e = document.getElementById('fe_' + id);
         if (!e) return 0;
         const v = e.tagName === 'INPUT' ? e.value : e.textContent;
-        const clean = String(v).replace(/[^0-9.-]/g, '');
-        const isNeg = String(v).trim().startsWith('-');
-        const parsed = Math.abs(parseFloat(clean) || 0);
-        return isNeg ? -parsed : parsed;
+        return fmParseNum(v);
       };
       const fN = (n) => fmFormatNumEspacios(n, 2, 2);
 
@@ -18542,24 +18583,17 @@
     function feRenderTabReporte(container, auto, periodoTxt, cName, cId) {
       const fN = (n) => fmFormatNumEspacios(n, 2, 2);
 
-      const getPrev = (id, fallback) => {
-        const existing = document.getElementById('fe_' + id);
-        if (existing && existing.tagName === 'INPUT' && existing.value !== '') {
-          return existing.value;
-        }
-        return fN(fallback);
-      };
-
-      const valDep = getPrev('dep', auto.dep);
-      const valCxc = getPrev('cxc', auto.cxc);
-      const valCxp = getPrev('cxp', auto.cxp);
-      const valInv = getPrev('inv', auto.inv);
-      const valAf = getPrev('af', auto.af);
-      const valOi = getPrev('oi', auto.oi);
-      const valPres = getPrev('pres', auto.pres);
-      const valCap = getPrev('cap', auto.cap);
-      const valDiv = getPrev('div', auto.div);
-      const valIni = getPrev('ini', auto.ini);
+      // Siempre cargar los valores recién inferidos del cliente y período activos (sin arrastrar inputs viejos del DOM)
+      const valDep = fN(auto.dep);
+      const valCxc = fN(auto.cxc);
+      const valCxp = fN(auto.cxp);
+      const valInv = fN(auto.inv);
+      const valAf = fN(auto.af);
+      const valOi = fN(auto.oi);
+      const valPres = fN(auto.pres);
+      const valCap = fN(auto.cap);
+      const valDiv = fN(auto.div);
+      const valIni = fN(auto.ini);
 
       container.innerHTML = `
     <!-- 1. Tarjetas KPI Ejecutivas del Flujo de Efectivo -->
@@ -32379,6 +32413,22 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       }
     }
 
+    // Helpers compartidos de clasificación operativa (evita confundir "Nota de Credito" con ventas/compras a crédito)
+    function fmEsOperacionCredito(r) {
+      if (!r) return false;
+      const t = String(r.tipo || '').toLowerCase();
+      if (t.includes('nota') || t === 'nc' || t.includes('devol')) return false;
+      return t.includes('cred') || t.includes('créd') || String(r.origen_fondos || '').toLowerCase() === 'credito';
+    }
+    function fmCalcTotalFilaOp(r) {
+      if (!r) return 0;
+      const tf = parseFloat(r.tf) || 0;
+      if (tf > 0) return Math.round(tf * 100) / 100;
+      const taxSum = ((parseFloat(r.c05) || 0) * 0.005 + (parseFloat(r.c1) || 0) * 0.01 + (parseFloat(r.c2) || 0) * 0.02 + (parseFloat(r.c4) || 0) * 0.04 + (parseFloat(r.c8) || 0) * 0.08 + (parseFloat(r.c13) || 0) * 0.13);
+      const baseSum = ((parseFloat(r.c05) || 0) + (parseFloat(r.c1) || 0) + (parseFloat(r.c2) || 0) + (parseFloat(r.c4) || 0) + (parseFloat(r.c8) || 0) + (parseFloat(r.c13) || 0) + (parseFloat(r.ex) || 0) + (parseFloat(r.ns) || 0));
+      return Math.round((baseSum + taxSum) * 100) / 100;
+    }
+
     // ── PASO 3: SINCRONIZACIÓN AUTOMÁTICA DE CONTRAPARTIDAS OPERATIVAS ──
     function fmSincronizarContrapartidasOperativas(force = false) {
       try {
@@ -32427,7 +32477,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
             const totalFac = Math.round((parseFloat(r.tf) || (baseSum + taxSum)) * 100) / 100;
             if (totalFac <= 0) return;
 
-            const isCred = String(r.tipo || '').toLowerCase().includes('cred');
+            const isCred = fmEsOperacionCredito(r);
             const targetCta = isCred ? ctaCXC : ctaEfectivo;
             const detDesc = (isCred ? 'Venta Crédito: ' : 'Venta Contado: ') + (r.l || r.doc || 'Factura');
 
@@ -32485,7 +32535,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
               const totalFac = Math.round((parseFloat(r.tf) || (baseSum + taxSum)) * 100) / 100;
               if (totalFac <= 0) return;
 
-              const isCred = String(r.tipo || '').toLowerCase().includes('cred') || r.origen_fondos === 'credito';
+              const isCred = fmEsOperacionCredito(r);
               const isActivoFijo = (r.l || '').toUpperCase().includes('ADQ. ACTIVO');
 
               if (!isActivoFijo) {
@@ -32674,19 +32724,20 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       const diferencia = Math.round((total_activos - (total_pasivos + patrimonio)) * 100) / 100;
       const cuadrado = Math.abs(diferencia) < 0.05;
 
-      // 4. Conciliación de Efectivo
+      // 4. Conciliación de Efectivo (incluye patrimonio, ingresos, compras, gastos, costos, activos fijos y préstamos)
       const ctaEf = (MODS.activos && MODS.activos.cor) ? MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'] : null;
       const saldoInicialEf = ctaEf ? (parseFloat(ctaEf.balance) || 0) : 0;
       const saldoCorteEf = getAssetBalance('cor', 'EFECTIVO Y EQUIVALENTE DE EFECTIVO');
       const variacion_sistema = Math.round((saldoCorteEf - saldoInicialEf) * 100) / 100;
 
+      const matchCorte = (f) => !!(f && String(f).startsWith(anio) && (!mes || String(f).split('-')[1] <= mes));
       let varCalc = 0;
       if (MODS.patrimonio && MODS.patrimonio.patrim) {
         Object.keys(MODS.patrimonio.patrim).forEach(acct => {
           const obj = MODS.patrimonio.patrim[acct];
           if (obj && Array.isArray(obj.movs)) {
             obj.movs.forEach(m => {
-              if (m && m.fecha && m.fecha.startsWith(anio) && (!mes || m.fecha.split('-')[1] <= mes)) {
+              if (m && matchCorte(m.fecha)) {
                 const val = parseFloat(m.monto) || 0;
                 const det = String(m.det || '').toLowerCase();
                 if (det.includes('retiro') || det.includes('dividendo')) varCalc -= Math.abs(val);
@@ -32698,50 +32749,69 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       }
       if (MODS.ingresos && Array.isArray(MODS.ingresos.rows)) {
         MODS.ingresos.rows.forEach(r => {
-          if (r && r.fecha && r.fecha.startsWith(anio) && (!mes || r.fecha.split('-')[1] <= mes)) {
-            if (!String(r.tipo || '').toLowerCase().includes('cred')) {
-              const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
-              varCalc += (parseFloat(r.tf) || 0) * s;
-            }
+          if (r && matchCorte(r.fecha) && !fmEsOperacionCredito(r)) {
+            const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
+            varCalc += fmCalcTotalFilaOp(r) * s;
           }
         });
       }
       if (MODS.pasivos && Array.isArray(MODS.pasivos.financieros)) {
         MODS.pasivos.financieros.forEach(p => {
-          if (p.fecha_inicio && p.fecha_inicio.startsWith(anio) && (!mes || p.fecha_inicio.split('-')[1] <= mes)) {
+          const fIni = p.fecha_inicio || p.fecha || '';
+          if (matchCorte(fIni)) {
             varCalc += (parseFloat(p.monto_principal) || 0);
           }
           if (Array.isArray(p.pagos)) {
             p.pagos.forEach(pg => {
-              if (pg.estado !== 'reversado' && pg.fecha && pg.fecha.startsWith(anio) && (!mes || pg.fecha.split('-')[1] <= mes)) {
-                varCalc -= Math.abs(parseFloat(pg.monto_total || pg.monto_capital) || 0);
+              if (pg.estado !== 'reversado' && matchCorte(pg.fecha)) {
+                const pagoTot = (parseFloat(pg.monto_total) || ((parseFloat(pg.monto_capital) || 0) + (parseFloat(pg.monto_interes) || 0)));
+                varCalc -= Math.abs(pagoTot);
               }
             });
           }
         });
       }
-      ['compras', 'gastos'].forEach(modK => {
+      ['compras', 'gastos', 'costos'].forEach(modK => {
         if (MODS[modK] && Array.isArray(MODS[modK].rows)) {
           MODS[modK].rows.forEach(r => {
-            if (r && r.fecha && r.fecha.startsWith(anio) && (!mes || r.fecha.split('-')[1] <= mes)) {
-              if (!String(r.tipo || '').toLowerCase().includes('cred')) {
-                const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
-                varCalc -= Math.abs(parseFloat(r.tf) || 0) * s;
-              }
+            if (r && matchCorte(r.fecha) && !fmEsOperacionCredito(r)) {
+              const isAF = String(r.l || '').toUpperCase().includes('ADQ. ACTIVO');
+              if (isAF) return;
+              const s = (typeof getS === 'function') ? getS(r.tipo) : 1;
+              varCalc -= fmCalcTotalFilaOp(r) * s;
             }
           });
         }
       });
+      // Restar compras de activos fijos / intangibles pagadas en efectivo en el período
+      if (MODS.activos && typeof ACTIVOS_SCHEMA !== 'undefined') {
+        ['no_cor', 'intan'].forEach(catK => {
+          const items = (ACTIVOS_SCHEMA[catK] && ACTIVOS_SCHEMA[catK].items) ? ACTIVOS_SCHEMA[catK].items : [];
+          items.forEach(acct => {
+            const obj = MODS.activos[catK] ? MODS.activos[catK][acct] : null;
+            if (obj && Array.isArray(obj.movs)) {
+              obj.movs.forEach(m => {
+                if (m && matchCorte(m.fecha) && !String(m.origen_fondos || '').toLowerCase().includes('cred')) {
+                  varCalc -= Math.abs(parseFloat(m.monto) || 0);
+                }
+              });
+            }
+          });
+        });
+      }
       const variacion_calculada = Math.round(varCalc * 100) / 100;
       const dif_efectivo = Math.round((variacion_sistema - variacion_calculada) * 100) / 100;
 
-      // 5. Diagnóstico de Causas de Descuadre (Precedencia 1 a 10)
+      // 5. Diagnóstico de Causas de Descuadre y Reglas NIIF Reales
       const hallazgos = [];
       const verificacion_contrapartidas = [];
       const no_verificables = [];
       const reglas_aprobadas = [];
       let causaDetectada = null;
       let asientoSugerido = null;
+      const esPJ = (typeof activeClient !== 'undefined' && activeClient && activeClient.type === 'PJ');
+      const ctaCapitalNom = esPJ ? 'CAPITAL PERSONA JURIDICA' : 'CAPITAL PERSONA FISICA';
+      const ctaCapitalLabel = esPJ ? '3.1.1.01 - Capital Social (Persona Jurídica)' : '3.1.1.01 - Capital del Propietario (Persona Física)';
 
       if (!cuadrado) {
         const absDiff = Math.abs(diferencia);
@@ -32749,7 +32819,7 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
         ['ingresos', 'compras', 'gastos'].forEach(mk => {
           if (!foundExact && MODS[mk] && Array.isArray(MODS[mk].rows)) {
             MODS[mk].rows.forEach(r => {
-              if (Math.abs((parseFloat(r.tf) || 0) - absDiff) < 0.05) foundExact = { mod: mk, r };
+              if (Math.abs(fmCalcTotalFilaOp(r) - absDiff) < 0.05) foundExact = { mod: mk, r };
             });
           }
         });
@@ -32758,43 +32828,51 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
         ['ingresos', 'compras', 'gastos'].forEach(mk => {
           if (!foundDouble && MODS[mk] && Array.isArray(MODS[mk].rows)) {
             MODS[mk].rows.forEach(r => {
-              if (Math.abs((parseFloat(r.tf) || 0) * 2 - absDiff) < 0.05) foundDouble = { mod: mk, r };
+              if (Math.abs(fmCalcTotalFilaOp(r) * 2 - absDiff) < 0.05) foundDouble = { mod: mk, r };
             });
           }
         });
 
         let foundPrestamo = (MODS.pasivos?.financieros || []).find(p => Math.abs((parseFloat(p.monto_principal) || 0) - absDiff) < 0.05);
         const matchUtilNeta = Math.abs(Math.abs(utilNetaG) - absDiff) < 0.05;
-        const matchDepre = Math.abs(tot_act_depre - absDiff) < 0.05;
-        const isTransposicion = (Math.round(absDiff * 100) % 9 === 0);
+        const matchDepre = tot_act_depre > 0 && Math.abs(tot_act_depre - absDiff) < 0.05;
+        const isTransposicion = absDiff >= 9 && (Math.round(absDiff * 100) % 9 === 0);
 
         if (foundExact) {
-          causaDetectada = { tipo: 'MONTO_EXACTO', desc: `Monto exacto de ₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })} coincide con ${foundExact.r.doc || foundExact.r.l} en ${foundExact.mod}. Registro sin contrapartida o duplicado en un solo lado.`, confianza: 'ALTA' };
+          causaDetectada = { tipo: 'MONTO_EXACTO', desc: `Monto exacto de ₡${fmFormatNumEspacios(absDiff, 2, 2)} coincide con ${foundExact.r.doc || foundExact.r.l} en ${foundExact.mod}. Registro sin contrapartida o duplicado en un solo lado.`, confianza: 'ALTA' };
         } else if (foundDouble) {
-          causaDetectada = { tipo: 'SIGNO_INVERTIDO', desc: `Diferencia (₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })}) es 2x el monto de ${foundDouble.r.doc} (₡${(parseFloat(foundDouble.r.tf) || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}). Posible signo invertido o lado equivocado.`, confianza: 'ALTA' };
+          causaDetectada = { tipo: 'SIGNO_INVERTIDO', desc: `Diferencia (₡${fmFormatNumEspacios(absDiff, 2, 2)}) es 2x el monto de ${foundDouble.r.doc || foundDouble.r.l} (₡${fmFormatNumEspacios(fmCalcTotalFilaOp(foundDouble.r), 2, 2)}). Posible signo invertido o lado equivocado.`, confianza: 'ALTA' };
         } else if (foundPrestamo) {
-          causaDetectada = { tipo: 'PRESTAMO_SIN_ACTIVO', desc: `Coincide con el préstamo (${foundPrestamo.acreedor || foundPrestamo.descripcion}) por ₡${parseFloat(foundPrestamo.monto_principal).toLocaleString('es-CR', { minimumFractionDigits: 2 })}. Falta contrapartida en efectivo.`, confianza: 'ALTA' };
-        } else if (matchUtilNeta) {
-          causaDetectada = { tipo: 'UTILIDAD_PERIODO', desc: `Coincide con la Utilidad Neta acumulada (₡${utilNetaG.toLocaleString('es-CR', { minimumFractionDigits: 2 })}). Posible omisión o duplicidad en integración de Patrimonio.`, confianza: 'ALTA' };
+          causaDetectada = { tipo: 'PRESTAMO_SIN_ACTIVO', desc: `Coincide con el préstamo (${foundPrestamo.acreedor || foundPrestamo.descripcion}) por ₡${fmFormatNumEspacios(parseFloat(foundPrestamo.monto_principal), 2, 2)}. Falta contrapartida en efectivo.`, confianza: 'ALTA' };
+        } else if (matchUtilNeta && Math.abs(utilNetaG) > 0.05) {
+          causaDetectada = { tipo: 'UTILIDAD_PERIODO', desc: `Coincide con la Utilidad Neta acumulada (₡${fmFormatNumEspacios(utilNetaG, 2, 2)}). Posible omisión o duplicidad en integración de Patrimonio.`, confianza: 'ALTA' };
         } else if (matchDepre) {
-          causaDetectada = { tipo: 'DEPRECIACION', desc: `Coincide con la Depreciación Acumulada (₡${tot_act_depre.toLocaleString('es-CR', { minimumFractionDigits: 2 })}).`, confianza: 'MEDIA' };
+          causaDetectada = { tipo: 'DEPRECIACION', desc: `Coincide con la Depreciación Acumulada (₡${fmFormatNumEspacios(tot_act_depre, 2, 2)}).`, confianza: 'MEDIA' };
         } else if (isTransposicion) {
-          causaDetectada = { tipo: 'TRANSPOSICION', desc: `Diferencia de ₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })} es divisible entre 9, señal característica de transposición de dígitos al ingresar cifras.`, confianza: 'MEDIA' };
+          causaDetectada = { tipo: 'TRANSPOSICION', desc: `Diferencia de ₡${fmFormatNumEspacios(absDiff, 2, 2)} es divisible entre 9, señal característica de transposición de dígitos al ingresar cifras.`, confianza: 'MEDIA' };
         } else {
-          causaDetectada = { tipo: 'SALDO_INICIAL_APERTURA', desc: `Descuadre por saldo inicial de apertura o contrapartida histórica de inicio de operaciones.`, confianza: 'MEDIA' };
-          if (diferencia > 0) {
-            asientoSugerido = {
-              debito: [{ cuenta: '1.1.1.02.01 - Banco Nacional / Efectivo', monto: absDiff }],
-              credito: [{ cuenta: '3.1.1.01 - Capital del Propietario (Aportes)', monto: absDiff }],
-              justificacion: `Asiento de ajuste para cuadrar saldo inicial de apertura (₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })}).`
-            };
-          } else {
-            asientoSugerido = {
-              debito: [{ cuenta: '1.1.1.02.01 - Banco Nacional / Caja General', monto: absDiff }],
-              credito: [{ cuenta: '3.1.1.01 - Capital del Propietario (Ajuste Apertura)', monto: absDiff }],
-              justificacion: `Asiento de ajuste por balance de apertura (₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })}).`
-            };
-          }
+          causaDetectada = { tipo: 'SALDO_INICIAL_APERTURA', desc: `Descuadre por saldo inicial de apertura o contrapartida histórica no registrada.`, confianza: 'MEDIA' };
+        }
+
+        // Asiento sugerido que REALMENTE corrige el lado faltante de la ecuación patrimonial
+        if (diferencia > 0) {
+          // Activo > Pasivo + Patrimonio -> Falta contrapartida acreedora en Patrimonio (Capital de Apertura)
+          asientoSugerido = {
+            tipo_ajuste: 'solo_patrimonio',
+            cuenta_patrimonio: ctaCapitalNom,
+            debito: [{ cuenta: 'Activos ya registrados en Balance (contrapartida existente)', monto: absDiff }],
+            credito: [{ cuenta: ctaCapitalLabel, monto: absDiff }],
+            justificacion: `Regularizar contrapartida faltante en Patrimonio (${ctaCapitalNom}) por ₡${fmFormatNumEspacios(absDiff, 2, 2)} para cuadrar Activo = Pasivo + Patrimonio.`
+          };
+        } else {
+          // Pasivo + Patrimonio > Activo -> Falta contrapartida deudora en Activo (Efectivo/Bancos)
+          asientoSugerido = {
+            tipo_ajuste: 'solo_activo',
+            cuenta_patrimonio: ctaCapitalNom,
+            debito: [{ cuenta: '1.1.1.02.01 - Efectivo y Equivalente de Efectivo (Apertura)', monto: absDiff }],
+            credito: [{ cuenta: 'Pasivo/Patrimonio ya registrado en Balance (contrapartida existente)', monto: absDiff }],
+            justificacion: `Regularizar contrapartida faltante en Efectivo y Bancos por ₡${fmFormatNumEspacios(absDiff, 2, 2)} para cuadrar Activo = Pasivo + Patrimonio.`
+          };
         }
 
         hallazgos.push({
@@ -32802,16 +32880,16 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
           modulo: 'Cruzada',
           severidad: 'CRITICO',
           titulo: 'Ecuación Patrimonial Descuadrada',
-          descripcion: `Total Activos (₡${total_activos.toLocaleString('es-CR', { minimumFractionDigits: 2 })}) difiere de Total Pasivos + Patrimonio (₡${(total_pasivos + patrimonio).toLocaleString('es-CR', { minimumFractionDigits: 2 })}) por ₡${absDiff.toLocaleString('es-CR', { minimumFractionDigits: 2 })}.`,
+          descripcion: `Total Activos (₡${fmFormatNumEspacios(total_activos, 2, 2)}) difiere de Total Pasivos + Patrimonio (₡${fmFormatNumEspacios(total_pasivos + patrimonio, 2, 2)}) por ₡${fmFormatNumEspacios(absDiff, 2, 2)}.`,
           evidencia: [{ registro: 'Balance General', monto: diferencia }],
           impacto_en_cuadre: diferencia,
           causa_probable: causaDetectada ? causaDetectada.desc : 'Diferencia en movimientos o saldos iniciales.',
           confianza: causaDetectada ? causaDetectada.confianza : 'ALTA',
-          accion_recomendada: causaDetectada ? 'Revisar la causa probable indicada o aplicar la Sincronización Automática de Contrapartidas.' : 'Revisar saldos.',
+          accion_recomendada: 'Ejecutar Sincronización de Contrapartidas Operativas o aplicar el asiento de ajuste de apertura sugerido.',
           asiento_sugerido: asientoSugerido
         });
       } else {
-        reglas_aprobadas.push('AUT-01 (Ecuación Patrimonial Cuadrada)');
+        reglas_aprobadas.push('AUT-01 (Ecuación Patrimonial Cuadrada: Activo = Pasivo + Patrimonio)');
       }
 
       if (Math.abs(dif_efectivo) > 0.05) {
@@ -32820,43 +32898,57 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
           modulo: 'Activos',
           severidad: 'ADVERTENCIA',
           titulo: 'Diferencia en Conciliación de Efectivo',
-          descripcion: `La variación de efectivo del sistema (₡${variacion_sistema.toLocaleString('es-CR', { minimumFractionDigits: 2 })}) difiere de los flujos calculados (₡${variacion_calculada.toLocaleString('es-CR', { minimumFractionDigits: 2 })}) por ₡${Math.abs(dif_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}.`,
+          descripcion: `La variación de efectivo del sistema (₡${fmFormatNumEspacios(variacion_sistema, 2, 2)}) difiere de los flujos calculados (₡${fmFormatNumEspacios(variacion_calculada, 2, 2)}) por ₡${fmFormatNumEspacios(Math.abs(dif_efectivo), 2, 2)}.`,
           evidencia: [{ registro: 'Conciliación Efectivo', monto: dif_efectivo }],
           impacto_en_cuadre: dif_efectivo,
-          causa_probable: 'Movimientos registrados directamente en cuentas bancarias sin vincularse a compras, ventas o préstamos.',
+          causa_probable: 'Movimientos de caja/bancos sin vincularse a ingresos, compras, gastos, activos fijos o préstamos.',
           confianza: 'MEDIA',
-          accion_recomendada: 'Verificar pagos a proveedores o salidas manuales de efectivo.',
+          accion_recomendada: 'Ejecutar Sincronización de Contrapartidas Operativas o revisar movimientos manuales en Efectivo.',
           asiento_sugerido: null
         });
       } else {
         reglas_aprobadas.push('AUT-10 (Conciliación de Efectivo Consistente)');
       }
 
-      // Comprobar contrapartidas de compras
+      // Comprobar contrapartidas operativas en Ingresos, Compras y Gastos de contado
       const movsEf = (ctaEf && Array.isArray(ctaEf.movs)) ? ctaEf.movs : [];
-      (MODS.compras?.rows || []).forEach(r => {
-        if (!String(r.tipo || '').toLowerCase().includes('cred') && parseFloat(r.tf) > 0) {
-          const match = movsEf.find(m => Math.abs(Math.abs(parseFloat(m.monto) || 0) - (parseFloat(r.tf) || 0)) < 0.05 || (m.doc && m.doc === r.doc));
-          if (!match) {
-            verificacion_contrapartidas.push({
-              registro_origen: r.doc || ('COMPRA-' + (r.fecha || '')),
-              modulo_origen: 'Compras',
-              contrapartida_esperada: `Salida de Efectivo/Bancos por ₡${(parseFloat(r.tf) || 0).toLocaleString('es-CR', { minimumFractionDigits: 2 })}`,
-              contrapartida_encontrada: 'NO ENCONTRADA',
-              estado: 'FALTANTE',
-              diferencia: parseFloat(r.tf) || 0
-            });
+      const checkOpContra = (modKey, labelMod, tipoMov) => {
+        (MODS[modKey]?.rows || []).forEach(r => {
+          if (!r || !matchCorte(r.fecha)) return;
+          const totalFila = fmCalcTotalFilaOp(r);
+          const isAF = String(r.l || '').toUpperCase().includes('ADQ. ACTIVO');
+          if (!fmEsOperacionCredito(r) && totalFila > 0 && !isAF) {
+            const match = movsEf.find(m =>
+              Math.abs(Math.abs(parseFloat(m.monto) || 0) - totalFila) < 0.05 ||
+              (r.doc && m.doc && m.doc === r.doc) ||
+              (r.id && m.ref_row_id && m.ref_row_id === r.id)
+            );
+            if (!match) {
+              verificacion_contrapartidas.push({
+                registro_origen: r.doc || (labelMod.toUpperCase() + '-' + (r.fecha || '')),
+                modulo_origen: labelMod,
+                contrapartida_esperada: `${tipoMov} de Efectivo/Bancos por ₡${fmFormatNumEspacios(totalFila, 2, 2)}`,
+                contrapartida_encontrada: 'NO ENCONTRADA',
+                estado: 'FALTANTE',
+                diferencia: totalFila
+              });
+            }
           }
-        }
-      });
+        });
+      };
+      checkOpContra('ingresos', 'Ingresos', 'Entrada');
+      checkOpContra('compras', 'Compras', 'Salida');
+      checkOpContra('gastos', 'Gastos', 'Salida');
 
-      if (sumCap <= 0) {
+      // Regla PAT-01: Capital Social
+      const tieneMovs = total_activos !== 0 || total_pasivos !== 0 || (MODS.ingresos?.rows?.length || 0) > 0 || (MODS.compras?.rows?.length || 0) > 0;
+      if (sumCap <= 0 && tieneMovs) {
         hallazgos.push({
           id: 'PAT-01',
           modulo: 'Patrimonio',
           severidad: 'ADVERTENCIA',
           titulo: 'Capital Social no definido o en cero',
-          descripcion: 'El Capital Social está en ₡0.00. La empresa debe registrar su capital social inicial o aportes de constitución.',
+          descripcion: 'El Capital Social está en ₡0,00 pese a registrar operaciones. Toda empresa debe registrar su capital social o aportes de constitución.',
           evidencia: [{ registro: 'Capital Social', monto: sumCap }],
           impacto_en_cuadre: 0,
           causa_probable: 'Falta registrar el asiento de capital inicial o saldo de aportes.',
@@ -32865,12 +32957,157 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
           asiento_sugerido: null
         });
       } else {
-        reglas_aprobadas.push('PAT-01 (Capital Social Definido)');
+        reglas_aprobadas.push('PAT-01 (Capital Social Definido o Perfil Inicial)');
       }
 
-      ['ING-01', 'ING-03', 'COM-01', 'GAS-03', 'ACT-01', 'ACT-03', 'PAS-01', 'PAS-04', 'CRZ-01', 'CRZ-02'].forEach(r => {
-        if (!reglas_aprobadas.includes(r)) reglas_aprobadas.push(r);
+      // Regla ING-01: Integridad de Ingresos (fechas válidas y sin montos negativos corruptos)
+      const ingInvalidos = (MODS.ingresos?.rows || []).filter(r => !r || !r.fecha || fmCalcTotalFilaOp(r) < 0);
+      const ingSinContra = verificacion_contrapartidas.filter(c => c.modulo_origen === 'Ingresos');
+      if (ingInvalidos.length > 0 || ingSinContra.length > 0) {
+        hallazgos.push({
+          id: 'ING-01',
+          modulo: 'Ingresos',
+          severidad: 'ADVERTENCIA',
+          titulo: 'Observaciones en Integridad de Ingresos',
+          descripcion: `Se encontraron ${ingInvalidos.length} fila(s) sin fecha/monto válido y ${ingSinContra.length} ingreso(s) al contado sin contrapartida en Efectivo/Bancos.`,
+          evidencia: [],
+          impacto_en_cuadre: 0,
+          causa_probable: 'Ingresos cargados sin sincronizar contrapartidas operativas.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Ejecutar "Sincronizar Contrapartidas Operativas" y revisar fechas de ingresos.',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('ING-01 (Integridad y Contrapartida de Ingresos)');
+      }
+
+      // Regla COM-01: Integridad de Compras y Contrapartidas
+      const comInvalidas = (MODS.compras?.rows || []).filter(r => !r || !r.fecha || fmCalcTotalFilaOp(r) < 0);
+      const comSinContra = verificacion_contrapartidas.filter(c => c.modulo_origen === 'Compras');
+      if (comInvalidas.length > 0 || comSinContra.length > 0) {
+        hallazgos.push({
+          id: 'COM-01',
+          modulo: 'Compras',
+          severidad: 'ADVERTENCIA',
+          titulo: 'Compras sin Contrapartida o con Datos Incompletos',
+          descripcion: `Se detectaron ${comSinContra.length} compra(s) de contado sin contrapartida en Efectivo y ${comInvalidas.length} con fecha/monto incompleto.`,
+          evidencia: [],
+          impacto_en_cuadre: 0,
+          causa_probable: 'Compras registradas antes de sincronizar caja/bancos.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Ejecutar "Sincronizar Contrapartidas Operativas" para generar salidas en Efectivo e IVA Soportado.',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('COM-01 (Integridad y Contrapartida de Compras)');
+      }
+
+      // Regla GAS-03: Integridad de Gastos Operativos
+      const gasInvalidos = (MODS.gastos?.rows || []).filter(r => !r || !r.fecha || fmCalcTotalFilaOp(r) < 0);
+      const gasSinContra = verificacion_contrapartidas.filter(c => c.modulo_origen === 'Gastos');
+      if (gasInvalidos.length > 0 || gasSinContra.length > 0) {
+        hallazgos.push({
+          id: 'GAS-03',
+          modulo: 'Gastos',
+          severidad: 'ADVERTENCIA',
+          titulo: 'Gastos Operativos sin Contrapartida o Incompletos',
+          descripcion: `Se detectaron ${gasSinContra.length} gasto(s) de contado sin contrapartida en Efectivo y ${gasInvalidos.length} sin fecha/monto válido.`,
+          evidencia: [],
+          impacto_en_cuadre: 0,
+          causa_probable: 'Gastos operativos sin sincronizar contra tesorería.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Ejecutar "Sincronizar Contrapartidas Operativas".',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('GAS-03 (Integridad y Contrapartida de Gastos)');
+      }
+
+      // Regla ACT-01: Coherencia de Activos y Depreciación Acumulada (NIC 16)
+      if (tot_act_depre < -0.01 || tot_act_depre > (tot_act_ncor + tot_act_intan + 0.05)) {
+        hallazgos.push({
+          id: 'ACT-01',
+          modulo: 'Activos',
+          severidad: 'CRITICO',
+          titulo: 'Depreciación Acumulada Excede Costo de Activos (NIC 16)',
+          descripcion: `La Depreciación Acumulada (₡${fmFormatNumEspacios(tot_act_depre, 2, 2)}) supera el costo bruto de activos no corrientes/intangibles (₡${fmFormatNumEspacios(tot_act_ncor + tot_act_intan, 2, 2)}).`,
+          evidencia: [{ registro: 'Depreciación Acumulada', monto: tot_act_depre }],
+          impacto_en_cuadre: 0,
+          causa_probable: 'Vida útil o depreciación mensual mal configurada en algún activo fijo.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Revisar las fichas de Activos Fijos y corregir vida útil o valor residual.',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('ACT-01 (Activos Fijos y Depreciación NIC 16 Coherentes)');
+      }
+
+      // Regla PAS-01: Clasificación y Saldos de Pasivos (NIC 1)
+      if (tot_pas_cor < -0.05 || tot_pas_ncor < -0.05 || sumFinCor < -0.05 || sumFinNoCor < -0.05) {
+        hallazgos.push({
+          id: 'PAS-01',
+          modulo: 'Pasivos',
+          severidad: 'ADVERTENCIA',
+          titulo: 'Saldo Negativo Detectado en Pasivos',
+          descripcion: `Se detectaron saldos negativos en pasivos (Corriente: ₡${fmFormatNumEspacios(tot_pas_cor + sumFinCor, 2, 2)}, No Corriente: ₡${fmFormatNumEspacios(tot_pas_ncor + sumFinNoCor, 2, 2)}).`,
+          evidencia: [],
+          impacto_en_cuadre: 0,
+          causa_probable: 'Pago de deuda o reversión mayor al saldo pendiente registrado.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Revisar abonos y reclasificar saldos a favor como Anticipo a Proveedores (Activo Corriente).',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('PAS-01 (Clasificación y Saldos de Pasivos NIC 1)');
+      }
+
+      // Regla CRZ-01: Integridad de Partida Doble en Libro Diario (MODS.asientos)
+      const asientosDescuadrados = (MODS.asientos || []).filter(a => {
+        if (!a || a.estado === 'anulado') return false;
+        const lines = Array.isArray(a.lineas) ? a.lineas : [];
+        if (lines.length === 0) return false;
+        const deb = lines.reduce((s, l) => s + (parseFloat(l.debito) || 0), 0);
+        const cre = lines.reduce((s, l) => s + (parseFloat(l.credito) || 0), 0);
+        return Math.abs(deb - cre) >= 0.05;
       });
+      if (asientosDescuadrados.length > 0) {
+        hallazgos.push({
+          id: 'CRZ-01',
+          modulo: 'Libro Diario',
+          severidad: 'CRITICO',
+          titulo: 'Asientos Contables Descuadrados en Libro Diario',
+          descripcion: `Existen ${asientosDescuadrados.length} asiento(s) donde la suma del Debe difiere del Haber.`,
+          evidencia: asientosDescuadrados.map(a => ({ registro: a.documento_origen || a.id, monto: a.total_debe - a.total_haber })),
+          impacto_en_cuadre: 0,
+          causa_probable: 'Asiento manual guardado sin completar contrapartida.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Corregir o revertir los asientos descuadrados en el Libro Diario.',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('CRZ-01 (Partida Doble en Libro Diario 100% Cuadrada)');
+      }
+
+      // Regla CRZ-02: Consistencia del Estado de Flujos de Efectivo (NIC 7)
+      const feCheck = (typeof fmInferirDatosFlujoEfectivo === 'function') ? fmInferirDatosFlujoEfectivo() : { estaConciliado: true, fin: 0, efectivoBG: 0 };
+      if (!feCheck.estaConciliado) {
+        const difFE = Math.round((feCheck.fin - feCheck.efectivoBG) * 100) / 100;
+        hallazgos.push({
+          id: 'CRZ-02',
+          modulo: 'Flujo de Efectivo',
+          severidad: 'ADVERTENCIA',
+          titulo: 'Descalce en Estado de Flujos de Efectivo (NIC 7)',
+          descripcion: `El Efectivo Final del Flujo (₡${fmFormatNumEspacios(feCheck.fin, 2, 2)}) difiere del saldo en Balance General (₡${fmFormatNumEspacios(feCheck.efectivoBG, 2, 2)}) por ₡${fmFormatNumEspacios(Math.abs(difFE), 2, 2)}.`,
+          evidencia: [{ registro: 'Flujo NIC 7 vs BG', monto: difFE }],
+          impacto_en_cuadre: difFE,
+          causa_probable: 'Operación de efectivo registrada sin su movimiento complementario en resultados o balance.',
+          confianza: 'ALTA',
+          accion_recomendada: 'Abrir el módulo Flujo de Efectivo y revisar la variación de capital de trabajo o sincronizar contrapartidas.',
+          asiento_sugerido: null
+        });
+      } else {
+        reglas_aprobadas.push('CRZ-02 (Flujo de Efectivo NIC 7 Conciliado con Balance)');
+      }
 
       let estado_general = 'CORRECTO';
       if (hallazgos.some(h => h.severidad === 'CRITICO')) estado_general = 'CON_ERRORES_CRITICOS';
@@ -33164,39 +33401,46 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       if (!MODS.asientos) MODS.asientos = [];
 
       const hoyStr = new Date().toISOString().slice(0, 10);
+      const anioSel = (document.getElementById('anioSel')?.value) || hoyStr.slice(0, 4);
+      const mesElVal = document.getElementById('mesSel')?.value || '';
+      const M_MAP = { 'Enero': '01', 'Febrero': '02', 'Marzo': '03', 'Abril': '04', 'Mayo': '05', 'Junio': '06', 'Julio': '07', 'Agosto': '08', 'Septiembre': '09', 'Octubre': '10', 'Noviembre': '11', 'Diciembre': '12' };
+      const fechaAjuste = `${anioSel}-${M_MAP[mesElVal] || '01'}-01`;
       const aid = 'asnt_ajuste_' + Date.now();
 
       const ctaDebNom = primerAsiento.debito[0].cuenta;
       const montoDeb = primerAsiento.debito[0].monto;
       const ctaCredNom = primerAsiento.credito[0].cuenta;
       const montoCred = primerAsiento.credito[0].monto;
+      const tipoAjuste = primerAsiento.tipo_ajuste || 'ambos';
+      const ctaPatNom = primerAsiento.cuenta_patrimonio || ((typeof activeClient !== 'undefined' && activeClient && activeClient.type === 'PJ') ? 'CAPITAL PERSONA JURIDICA' : 'CAPITAL PERSONA FISICA');
 
-      // Registrar en Efectivo/Bancos si el débito es a bancos
-      if (ctaDebNom.includes('Banco') || ctaDebNom.includes('Efectivo')) {
-        if (!MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO']) {
+      // Aplicar SOLO el lado faltante de la ecuación patrimonial para realmente cerrar la diferencia a 0,00
+      if (tipoAjuste === 'solo_activo' || tipoAjuste === 'ambos') {
+        if (!MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'] || typeof MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'] !== 'object') {
           MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'] = { balance: 0, movs: [] };
         }
+        if (!Array.isArray(MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'].movs)) {
+          MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'].movs = [];
+        }
         MODS.activos.cor['EFECTIVO Y EQUIVALENTE DE EFECTIVO'].movs.push({
-          fecha: hoyStr,
+          fecha: fechaAjuste,
           doc: 'AJUSTE-AUDITOR',
-          det: primerAsiento.justificacion || 'Ajuste Contable Apertura',
+          det: primerAsiento.justificacion || 'Ajuste Contable Apertura (Activo)',
           monto: montoDeb,
           ref_asiento_id: aid,
           tipo_transaccion: 'ajuste_auditor'
         });
       }
 
-      // Registrar en Patrimonio (Capital) si el crédito es a capital
-      if (ctaCredNom.includes('Capital') || ctaCredNom.includes('Ajuste')) {
-        const ctaPatNom = 'CAPITAL PERSONA FISICA';
-        if (!MODS.patrimonio.patrim[ctaPatNom]) {
+      if (tipoAjuste === 'solo_patrimonio' || tipoAjuste === 'ambos') {
+        if (!MODS.patrimonio.patrim[ctaPatNom] || typeof MODS.patrimonio.patrim[ctaPatNom] !== 'object') {
           MODS.patrimonio.patrim[ctaPatNom] = { balance: 0, movs: [] };
         }
         if (!Array.isArray(MODS.patrimonio.patrim[ctaPatNom].movs)) {
           MODS.patrimonio.patrim[ctaPatNom].movs = [];
         }
         MODS.patrimonio.patrim[ctaPatNom].movs.push({
-          fecha: hoyStr,
+          fecha: fechaAjuste,
           doc: 'AJUSTE-AUDITOR',
           det: primerAsiento.justificacion || 'Ajuste de Capital Inicial',
           monto: montoCred,
@@ -33204,11 +33448,11 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
         });
       }
 
-      // Registrar asiento general
+      // Registrar asiento de partida doble en el Libro Diario
       MODS.asientos.push({
         id: aid,
         num_asiento: MODS.asientos.length + 1,
-        fecha_contable: hoyStr,
+        fecha_contable: fechaAjuste,
         fecha_registro: new Date().toISOString(),
         tipo_operacion: 'ajuste_auditoria',
         documento_origen: 'AUDITOR-NIIF',
@@ -33226,8 +33470,11 @@ sin perjuicio de los derechos y foros que la legislación de protección al cons
       saveAllData();
       if (typeof bgCalc === 'function') bgCalc();
       if (typeof renderBalGeneral === 'function') renderBalGeneral();
+      const postAudit = fmAuditarConfiguracionContable();
       fmAbrirModalAuditorContable();
-      showToast('✓ Asiento de ajuste aplicado exitosamente. Balance cuadrado.');
+      showToast(postAudit.cuadre.cuadrado
+        ? '✓ Asiento de ajuste aplicado. Balance General cuadrado (Diferencia: ₡0,00).'
+        : `⚠️ Ajuste aplicado; diferencia restante: ₡${fmFormatNumEspacios(Math.abs(postAudit.cuadre.diferencia), 2, 2)}.`);
     }
     window.fmAbrirModalAuditorContable = fmAbrirModalAuditorContable;
     window.fmCerrarModalAuditorContable = fmCerrarModalAuditorContable;
